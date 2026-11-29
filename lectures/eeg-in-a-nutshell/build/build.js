@@ -1,0 +1,1138 @@
+// Builds "EEG in a Nutshell" in the style of Mohammad Almeqdadi's existing decks.
+// EEG tracings in img/ are drawn by eeg_draw.py (simulated, no patient data).
+const pptxgen = require("pptxgenjs");
+const path = require("path");
+const fs = require("fs");
+const { applyTheme } = require(process.env.SKILL + "/scripts/apply_theme.js");
+
+const OUT = process.argv[2];
+const SHORT = process.env.SHORT === "1";
+const COVER_IMG = process.argv[3];
+const LOGO_IMG = process.argv[4];
+
+const THEME = {
+  name: "Office",
+  headFontFace: "Georgia",
+  bodyFontFace: "Georgia",
+  colors: {
+    dk1: "000000", lt1: "FFFFFF", dk2: "44546A", lt2: "E7E6E6",
+    accent1: "4472C4", accent2: "ED7D31", accent3: "A5A5A5", accent4: "FFC000",
+    accent5: "5B9BD5", accent6: "70AD47", hlink: "0563C1", folHlink: "954F72",
+  },
+};
+
+const pres = new pptxgen();
+pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5, same as the existing decks
+pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+pres.author = "Mohammad Almeqdadi, MD";
+pres.title = "EEG in a Nutshell";
+
+const W = 13.333;
+const RED = "C00000";
+const GREY = "595959";
+const HL = "FFFF00";
+const TBL_FONT = "Calibri";
+
+pres.defineSlideMaster({
+  title: "CONTENT",
+  background: { color: "FFFFFF" },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.25, w: W - 1.2, h: 1.0,
+      fontFace: "Georgia", fontSize: 30, color: "000000", align: "center", valign: "middle" }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({
+  title: "SECTION",
+  background: { color: "FFFFFF" },
+  objects: [
+    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 2.6, w: W - 1.6, h: 1.4,
+      fontFace: "Georgia", fontSize: 44, color: "000000", align: "center", valign: "middle" }, text: "" } },
+  ],
+});
+pres.defineSlideMaster({ title: "BLANK", background: { color: "FFFFFF" } });
+
+// Slide numbers count ideas, not clicks: every step of a reveal shares one number, shown as "X/Y".
+// Call cont() right before building a reveal step that continues the previous slide.
+const NUMBERED = [];
+let LOGICAL = 0, CONT = false;
+const _addSlide = pres.addSlide.bind(pres);
+pres.addSlide = (o) => {
+  const s = _addSlide(o);
+  if (!CONT) LOGICAL++;
+  CONT = false;
+  NUMBERED.push({ s, n: LOGICAL });
+  return s;
+};
+function cont() { CONT = true; }
+// The closing "Questions?" slide is the last counted slide; the appendix after it is A1, A2, ...
+let MAIN_END = null;
+function endMain() { MAIN_END = LOGICAL; }
+function addSlideNumbers() {
+  const total = MAIN_END || LOGICAL;
+  NUMBERED.forEach(({ s, n }, i) => {
+    if (i === 0) return; // not on the cover
+    s.addText(n > total ? `A${n - total}` : `${n}/${total}`, { x: W - 1.3, y: 7.0, w: 0.9, h: 0.3, fontSize: 9, color: "A6A6A6", fontFace: "Georgia",
+      align: "right", isTextBox: true, margin: 0, objectName: "SlideNumber" });
+  });
+}
+
+let section = null;
+function sec(title) { section = title; pres.addSection({ title }); }
+function slide(title, opts = {}) {
+  const s = pres.addSlide({ masterName: opts.master || "CONTENT", sectionTitle: section });
+  if (title != null) {
+    const t = typeof title === "string" ? title : title;
+    s.addText(t, { placeholder: "title", bold: !!opts.bold });
+  }
+  return s;
+}
+
+// Paragraph builder. Items are strings or objects:
+// { t, lvl, b, i, hl, red, nb (no bullet), size, color, runs:[...] }
+function paras(items, base = {}) {
+  const out = [];
+  items.forEach((it, idx) => {
+    if (typeof it === "string") it = { t: it };
+    const last = idx === items.length - 1;
+    const size = it.size || (it.lvl ? (base.subSize || base.size - 2) : base.size);
+    const pOpts = {
+      bullet: it.nb ? false : { code: "2013", indent: 18 },
+      indentLevel: it.lvl || 0,
+      paraSpaceBefore: it.gap != null ? it.gap : (it.lvl ? 2 : (base.gap != null ? base.gap : 8)),
+      fontSize: size,
+      align: it.align,
+    };
+    const runs = it.runs || [{ t: it.t, b: it.b, i: it.i, hl: it.hl, red: it.red, color: it.color }];
+    runs.forEach((r, ri) => {
+      if (typeof r === "string") r = { t: r };
+      const o = ri === 0 ? { ...pOpts } : { fontSize: size };
+      if (r.b || it.b) o.bold = true;
+      if (r.i || it.i) o.italic = true;
+      if (r.hl) o.highlight = HL;
+      if (r.red) o.color = RED;
+      else if (r.color) o.color = r.color;
+      if (ri === runs.length - 1 && !last) o.breakLine = true;
+      out.push({ text: r.t, options: o });
+    });
+  });
+  return out;
+}
+function body(s, items, box = {}) {
+  const b = { x: 0.9, y: 1.45, w: W - 1.8, h: 5.4, size: 22, ...box };
+  s.addText(paras(items, b), { x: b.x, y: b.y, w: b.w, h: b.h, valign: b.valign || "top",
+    fontFace: "Georgia", color: "000000", isTextBox: true, margin: 4, objectName: b.name || "Body" });
+}
+
+// Table helper. rows: array of arrays of cell strings or {t, b, red, hl, fill, align, i}
+// Columns are sized from the measured text so cells stay on one line when they can.
+// First column (labels) is left-aligned; the header and the value cells are centered unless the text has to wrap.
+const CW = JSON.parse(fs.readFileSync(path.join(__dirname, "carlito-widths.json"), "utf8"));
+const TBL_PAD = 0.24; // cell margins plus a little slack, inches
+function textW(t, size, bold) {
+  const m = bold ? CW.b : CW.r;
+  let w = 0;
+  for (const ch of String(t)) w += m[ch] != null ? m[ch] : 0.55;
+  return (w * size) / 72;
+}
+// hidden answers (ans) are measured but not shown, so both steps of a reveal get the same layout
+const unhide = (x) => (x && typeof x === "object" && "hidden" in x ? x.hidden : x);
+function cellLines(c, fs, header) {
+  c = unhide(c);
+  if (c == null) c = "";
+  if (typeof c === "string") c = { t: c };
+  const runs = Array.isArray(unhide(c.t)) ? unhide(c.t) : [{ ...c, t: unhide(c.t) }];
+  const lines = [[]];
+  runs.forEach((rr) => {
+    rr = unhide(rr);
+    if (typeof rr === "string") rr = { t: rr };
+    lines[lines.length - 1].push({ t: String(unhide(rr.t) ?? ""), size: rr.size || c.size || fs, b: !!(rr.b || c.b || header) });
+    if (rr.br) lines.push([]);
+  });
+  return lines;
+}
+function lineW(line) { return line.reduce((a, r) => a + textW(r.t, r.size, r.b), 0); }
+function wrapCount(line, width) {
+  // greedy word wrap of one line of runs
+  let n = 1, cur = 0;
+  line.forEach((r) => r.t.split(/(\s+)/).forEach((word) => {
+    const ww = textW(word, r.size, r.b);
+    if (cur + ww > width && cur > 0 && word.trim()) { n++; cur = textW(word.trimStart(), r.size, r.b); }
+    else cur += ww;
+  }));
+  return n;
+}
+function table(s, rows, o) {
+  const fs = (o.size || 14) + (o.bump != null ? o.bump : 2);
+  const nc = Math.max(...rows.map((r) => r.length));
+  const hasHead = o.header !== false;
+  const meas = rows.map((r, ri) => r.map((c) => cellLines(c, fs, hasHead && ri === 0)));
+  const shortFirst = o.noLabel !== false && meas.every((r) => !r[0] || r[0].every((ln) => ln.map((x) => x.t).join("").length <= 16));
+  // column widths: water-fill so short columns get what they need and long ones share the rest
+  let colW = o.colW;
+  if (!o.keepW) {
+    const need = [...Array(nc)].map((_, ci) => Math.max(0.5, ...meas.map((r) => (r[ci] ? Math.max(...r[ci].map(lineW)) : 0))) + TBL_PAD);
+    const total = need.reduce((a, b) => a + b, 0);
+    if (total <= o.w) {
+      const extra = o.w - total;
+      colW = need.map((n) => n + (extra * n) / total);
+    } else {
+      colW = Array(nc).fill(0);
+      let open = need.map((_, i) => i), left = o.w, changed = true;
+      // the label column keeps its width if it is not too greedy
+      if (need[0] <= 0.4 * o.w) { colW[0] = need[0]; left -= need[0]; open = open.slice(1); }
+      while (changed && open.length) {
+        changed = false;
+        const fair = left / open.length;
+        const fit = open.filter((i) => need[i] <= fair);
+        if (fit.length) {
+          fit.forEach((i) => { colW[i] = need[i]; left -= need[i]; });
+          open = open.filter((i) => !fit.includes(i)); changed = true;
+        }
+      }
+      const sumOpen = open.reduce((a, i) => a + need[i], 0);
+      open.forEach((i) => { colW[i] = (left * need[i]) / sumOpen; });
+    }
+    colW = colW.map((w) => Math.round(w * 100) / 100);
+    colW[nc - 1] = Math.round((o.w - colW.slice(0, -1).reduce((a, b) => a + b, 0)) * 100) / 100;
+  }
+  // row heights from the number of lines each cell needs
+  const lineH = (fs * 1.22) / 72, rowPad = 0.14;
+  const lines = meas.map((r) => r.map((cl, ci) => cl.reduce((a, l) => a + wrapCount(l, colW[ci] - TBL_PAD + 0.1), 0)));
+  const rowH = lines.map((r) => Math.max(o.minRowH || Math.max(rows.length <= 6 ? 0.6 : 0.5, fs * 0.026), Math.max(...r) * lineH + rowPad));
+  lines.forEach((r, ri) => r.forEach((n, ci) => {
+    if (n > meas[ri][ci].length) console.warn(`wrap: slide ${NUMBERED.length} r${ri} c${ci} (${n} lines): ${meas[ri][ci].map((l) => l.map((x) => x.t).join("")).join(" / ").slice(0, 70)}`);
+  }));
+  // a column is centered only if every body cell in it is a single line
+  const first = hasHead ? 1 : 0;
+  const colCenter = [...Array(nc)].map((_, ci) => lines.slice(first).every((r, k) => {
+    const m = meas[first + k][ci];
+    return !m || (m.length === 1 && r[ci] <= 1);
+  }));
+  const data = rows.map((r, ri) => r.map((c, ci) => {
+    if (c && typeof c === "object" && "hidden" in c) c = "";
+    if (c == null) c = "";
+    if (typeof c === "string") c = { t: c };
+    if (c.t && typeof c.t === "object" && "hidden" in c.t) c = { ...c, t: "" };
+    const header = hasHead && ri === 0;
+    const runs = Array.isArray(c.t) ? c.t : [c];
+    const text = runs.map((rr) => {
+      if (rr && typeof rr === "object" && "hidden" in rr) rr = "";
+      if (typeof rr === "string") rr = { t: rr };
+      const ro = { fontFace: TBL_FONT, fontSize: rr.size || c.size || fs };
+      if (rr.b || header || c.b) ro.bold = true;
+      if (rr.red || c.red) ro.color = RED;
+      else if (rr.grey || c.grey) ro.color = "8C8C8C";
+      if (rr.hl || c.hl) ro.highlight = HL;
+      if (rr.i || c.i) ro.italic = true;
+      if (rr.br) ro.breakLine = true;
+      return { text: rr.t, options: ro };
+    });
+    // a first column of short values (signs, panel names, test names) is centered like the rest
+    const label = ci === 0 && !o.noLabel && !shortFirst;
+    const auto = label ? "left" : (header || colCenter[ci] ? "center" : "left");
+    return { text, options: {
+      fill: { color: c.fill || (header ? (o.headFill || "F2F2F2") : "FFFFFF") },
+      align: c.align || auto,
+      valign: o.valign === "top" && !header ? "top" : "middle", color: "000000",
+    } };
+  }));
+  s.addTable(data, { x: o.x, y: o.y, w: o.w, colW, rowH,
+    border: { type: "solid", pt: 0.75, color: "A6A6A6" }, margin: o.margin || [3, 6, 3, 6],
+    fontFace: TBL_FONT, fontSize: fs, color: "000000", autoPage: false, objectName: o.name || "Table" });
+  return { h: rowH.reduce((a, b) => a + b, 0), colW };
+}
+
+function q(s, text, y, opts = {}) {
+  s.addText(text, { x: opts.x != null ? opts.x : 0.9, y, w: opts.w || W - 1.8, h: opts.h || 0.6, fontFace: "Georgia", fontSize: opts.size || 24,
+    bold: true, align: "center", valign: "middle", color: "000000", isTextBox: true, margin: 0,
+    highlight: opts.hl ? HL : undefined, objectName: opts.name || "Question" });
+}
+function src(s, text) {
+  s.addText(text, { x: 0.6, y: 6.95, w: W - 1.8, h: 0.35, fontFace: "Georgia", fontSize: 10, italic: true,
+    color: GREY, isTextBox: true, margin: 0, valign: "bottom", objectName: "Source" });
+}
+function box(s, x, y, w, h, text, o = {}) {
+  s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: o.fill || "FFFFFF" },
+    line: { color: o.line || "000000", width: o.lw || 1 }, objectName: o.name || "Box" });
+  s.addText(text, { x, y, w, h, fontFace: "Georgia", fontSize: o.size || 16, align: "center",
+    valign: "middle", color: o.color || "000000", bold: !!o.b, isTextBox: true, margin: 4 });
+}
+function arrow(s, x1, y1, x2, y2) {
+  s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1) || 0.001,
+    h: Math.abs(y2 - y1) || 0.001, flipH: x2 < x1, flipV: y2 < y1,
+    line: { color: "000000", width: 1.5, endArrowType: "triangle" }, objectName: "Arrow" });
+}
+
+const IMG = path.join(__dirname, "img");
+
+// Every question gets two slides: blank first, then the answer
+const ans = (step, v) => (step === 1 ? { hidden: v } : v);
+function twoStep(fn) { fn(1); cont(); return fn(2); }
+
+// Picture at its own aspect ratio, fitted in a box and centered in it
+function pngSize(f) {
+  const b = fs.readFileSync(f);
+  if (b[0] !== 0xff) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  for (let i = 2; i < b.length;) {
+    const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + len;
+  }
+  throw new Error("no size: " + f);
+}
+function pic(s, file, x, y, maxW, maxH, alt, o = {}) {
+  const f = path.join(IMG, file); const [pw, ph] = pngSize(f);
+  let w = maxW, h = (maxW * ph) / pw;
+  if (h > maxH) { h = maxH; w = (maxH * pw) / ph; }
+  const px = o.left ? x : x + (maxW - w) / 2;
+  s.addImage({ path: f, x: px, y, w, h, altText: alt });
+  return { x: px, y, w, h };
+}
+// Screenshot from a paper, placed as it is
+function shot(s, file, x, y, maxW, maxH, alt) {
+  return pic(s, file, x, y, maxW, maxH, alt); // no border or outline on paper screenshots (MY_STYLE)
+}
+// Spot picture centered under a question
+function qPic(s, file, y, h, alt) { return pic(s, file, 0.9, y, W - 1.8, h, alt); }
+// The paper itself: title block from the PDF, then a figure or the authors' conclusion
+function paper(title, top, bottom, source, alt, topH = 3.0, top1) {
+  return twoStep((step) => paperStep(step, title, top, bottom, source, alt, topH, top1));
+}
+// top1: a crop of the title block without the paper's title, when the title itself gives away the result
+function paperStep(step, title, top, bottom, source, alt, topH, top1) {
+  const s = slide(title);
+  const a = pic(s, step === 1 && top1 ? top1 : top, 1.4, 1.2, W - 2.8, topH, alt + ": title", { line: true });
+  if (step === 1) q(s, "What do you think they found?", a.y + a.h + 0.6, { size: 24 });
+  if (step === 2 && bottom) pic(s, bottom, 1.4, a.y + a.h + 0.25, W - 2.8, 6.75 - (a.y + a.h + 0.25), alt, { line: true });
+  src(s, source);
+  return s;
+}
+
+// Bar chart in the deck's style: white, black and grey, red only for the harmful value, labels on the bars
+function bars(s, data, o) {
+  s.addChart(pres.charts.BAR, data, {
+    x: o.x, y: o.y, w: o.w, h: o.h, barDir: "col", barGrouping: "clustered", barGapWidthPct: o.gap || 60,
+    chartColors: o.colors || ["000000", "A6A6A6"],
+    valAxisMinVal: o.min != null ? o.min : 0, valAxisMaxVal: o.max != null ? o.max : 100, valAxisMajorUnit: o.unit || 25,
+    valAxisLabelFormatCode: o.valFmt || '0"%"', valAxisHidden: !!o.hideVal,
+    valGridLine: { color: "E3E3E3", size: 0.5 }, catGridLine: { style: "none" },
+    catAxisLabelFontFace: TBL_FONT, valAxisLabelFontFace: TBL_FONT, catAxisLabelFontSize: o.catSize || 15, valAxisLabelFontSize: 12,
+    catAxisLabelColor: "000000", valAxisLabelColor: GREY,
+    showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: o.fmt || '0"%"', dataLabelFontSize: o.labSize || 16,
+    dataLabelFontFace: TBL_FONT, dataLabelColor: "000000", dataLabelFontBold: true,
+    showLegend: !!o.legend, legendPos: "b", legendFontFace: TBL_FONT, legendFontSize: 14,
+    showTitle: !!o.title, title: o.title, titleFontFace: "Georgia", titleFontSize: 16, titleColor: "000000",
+    catAxisLabelPos: o.catPos || "nextTo",
+    layout: o.layout,
+  });
+}
+
+// Section divider: big centered title, grey subtitle, optional picture
+function divider(title, sub, img) {
+  const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
+  const ty = img ? 0.9 : 2.5;
+  s.addText(title, { x: 0.8, y: ty, w: W - 1.6, h: 1.2, fontFace: "Georgia", fontSize: 48, align: "center", valign: "middle",
+    color: "000000", isTextBox: true, margin: 0 });
+  if (sub) s.addText(sub, { x: 0.8, y: ty + 1.2, w: W - 1.6, h: 0.6, fontFace: "Georgia", fontSize: 24, align: "center",
+    color: "7F7F7F", isTextBox: true, margin: 0 });
+  if (img) {
+    s.addImage({ path: img.path, x: (W - img.w) / 2, y: 3.0, w: img.w, h: img.h, altText: img.alt });
+    if (img.caption) s.addText(img.caption, { x: 0.8, y: 3.05 + img.h, w: W - 1.6, h: 0.45, fontFace: "Georgia", fontSize: 15,
+      italic: true, align: "center", color: GREY, isTextBox: true, margin: 0 });
+  }
+  return s;
+}
+
+// Section page on one of Mohammad's Gemini watercolors: full-bleed, title on the plain half
+function bgDivider(title, sub, file, alt, side = "left") {
+  const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
+  s.addImage({ path: path.join(IMG, file), x: -0.05, y: 0, w: 13.43, h: 7.5, altText: alt });
+  const tx = side === "left" ? 0.6 : 7.1, tw = 5.7;
+  // bottom-anchored so a two-line title grows upward instead of into the subtitle
+  s.addText(title, { x: tx, y: 1.55, w: tw, h: 2.2, fontFace: "Georgia", fontSize: 48, align: "center", valign: "bottom",
+    color: "000000", isTextBox: true, margin: 0 });
+  if (sub) s.addText(sub, { x: tx, y: 3.75, w: tw, h: 0.6, fontFace: "Georgia", fontSize: 24, align: "center",
+    color: "595959", isTextBox: true, margin: 0 });
+  return s;
+}
+
+const ext = (fn) => { if (!SHORT) fn(); };
+const CAP = (s, t, x, y, w) => s.addText(t, { x, y, w, h: 0.5, fontFace: "Georgia", fontSize: 15, italic: true, align: "center", color: GREY, isTextBox: true, margin: 0 });
+
+const NAVY = "1F4E79", SLATE = "9DB4CA", TEAL = "2E7D8C", OCHRE = "C08A3E";
+
+// Stand-in for a screenshot that still has to come from the paper itself
+function holder(s, x, y, w, h, text) {
+  s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: "FFFFFF" }, line: { color: "A6A6A6", width: 1, dashType: "dash" }, objectName: "Placeholder" });
+  s.addText(text, { x, y, w, h, fontFace: "Georgia", fontSize: 16, italic: true, align: "center", valign: "middle", color: "7F7F7F", isTextBox: true, margin: 10 });
+  console.warn("placeholder: slide " + NUMBERED.length + ": " + text.slice(0, 60));
+}
+
+// Horizontal timeline: items [{ y: "1965", t: "text" }], evenly spaced
+function timeline(s, items, y0, x0 = 0.9, x1 = W - 0.9, size = 17) {
+  const n = items.length, step = (x1 - x0) / n;
+  s.addShape(pres.shapes.LINE, { x: x0, y: y0, w: x1 - x0, h: 0, line: { color: "595959", width: 2 } });
+  items.forEach((it, i) => {
+    const cx = x0 + step * (i + 0.5);
+    s.addShape(pres.shapes.OVAL, { x: cx - 0.09, y: y0 - 0.09, w: 0.18, h: 0.18, fill: { color: NAVY }, line: { color: NAVY, width: 1 } });
+    s.addText(it.y, { x: cx - step / 2, y: y0 - 0.85, w: step, h: 0.6, fontFace: "Georgia", fontSize: 28, bold: true, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
+    s.addText(it.t, { x: cx - step / 2 + 0.08, y: y0 + 0.3, w: step - 0.16, h: 3.4, fontFace: "Georgia", fontSize: size, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
+  });
+}
+
+// Bars drawn as shapes so a reveal can add bars without moving anything. items: { label, v, show, color, text }
+function vbars(s, items, o) {
+  const { x, y, w, h, max } = o;
+  const n = items.length, slot = w / n, bw = Math.min(1.6, slot * 0.55);
+  s.addShape(pres.shapes.LINE, { x, y: y + h, w, h: 0, line: { color: "595959", width: 1.5 } });
+  items.forEach((it, i) => {
+    const cx = x + slot * (i + 0.5);
+    const bh = (h * it.v) / max;
+    if (it.show !== false) {
+      s.addShape(pres.shapes.RECTANGLE, { x: cx - bw / 2, y: y + h - bh, w: bw, h: bh, fill: { color: it.color || NAVY }, line: { color: it.color || NAVY, width: 0.5 } });
+      s.addText(it.text || `${it.v}%`, { x: cx - slot / 2, y: y + h - bh - 0.5, w: slot, h: 0.45, fontFace: "Calibri", fontSize: 22, bold: true, align: "center", valign: "bottom", color: it.red ? RED : "000000", isTextBox: true, margin: 0 });
+    }
+    s.addText(it.label, { x: cx - slot / 2 + 0.05, y: y + h + 0.08, w: slot - 0.1, h: 0.8, fontFace: "Calibri", fontSize: 18, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
+  });
+}
+
+// Time axis with bars: o.ticks = labels evenly spaced, rows = [{ label, from, to, fill, text, show }] in tick units
+function gantt(s, o) {
+  const lx = o.x, lw = o.labelW || 3.2, ax = lx + lw, aw = o.w - lw, n = o.ticks.length, step = aw / (n - 1);
+  const rh = o.rowH || 0.75;
+  o.ticks.forEach((t, i) => {
+    const tx = ax + step * i;
+    s.addShape(pres.shapes.LINE, { x: tx, y: o.y, w: 0, h: rh * o.rows.length + 0.1, line: { color: "D9D9D9", width: 0.75 } });
+    s.addText(t, { x: tx - step / 2, y: o.y + rh * o.rows.length + 0.15, w: step, h: 0.4, fontFace: "Calibri", fontSize: 16, align: "center", color: "595959", isTextBox: true, margin: 0 });
+  });
+  o.rows.forEach((r, i) => {
+    const ry = o.y + i * rh + 0.08;
+    s.addText(r.label, { x: lx, y: ry, w: lw - 0.15, h: rh - 0.16, fontFace: "Georgia", fontSize: 16, align: "right", valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+    if (r.show === false) return;
+    const bx = ax + step * r.from, bw = Math.max(0.12, step * (r.to - r.from));
+    s.addShape(pres.shapes.RECTANGLE, { x: bx, y: ry, w: bw, h: rh - 0.16, fill: { color: r.fill || NAVY }, line: { color: r.fill || NAVY, width: 0.5 } });
+    if (r.text) s.addText(r.text, { x: bx, y: ry, w: Math.max(bw, 2.2), h: rh - 0.16, fontFace: "Calibri", fontSize: 15, bold: true, align: bw < 2.2 ? "left" : "center", valign: "middle", color: r.dark ? "000000" : "FFFFFF", isTextBox: true, margin: bw < 2.2 ? [0, 0, 0, bw + 0.08] : 0 });
+  });
+}
+
+// A table slide: title, table, optional question and source
+function tableSlide(title, rows, o, notes, source) {
+  const s = slide(title);
+  const t = table(s, rows, { x: 0.8, y: o.y || 1.5, w: W - 1.6, size: o.size || 20, ...o.tbl });
+  if (o.after) o.after(s, t);
+  if (source) src(s, source);
+  s.addNotes(notes);
+  return s;
+}
+
+const COVER = path.join(IMG, "cover-eeg.png");
+const HAS_COVER = fs.existsSync(COVER);
+// Summary-slide flowchart pieces. kind: q (grey question box), treat (navy), decide (slate), watch (white), cond (plain condition)
+function fbox(s, text, x, y, w, h, kind = "cond", size = 17) {
+  const st = {
+    q: { fill: "F2F2F2", line: "7F7F7F", color: "000000", b: true },
+    treat: { fill: NAVY, line: NAVY, color: "FFFFFF", b: true },
+    decide: { fill: SLATE, line: SLATE, color: "000000", b: true },
+    watch: { fill: "FFFFFF", line: "595959", color: "000000", b: true },
+    cond: { fill: "FFFFFF", line: "BFBFBF", color: "000000", b: false },
+  }[kind];
+  s.addText(text, { shape: pres.shapes.RECTANGLE, x, y, w, h, fill: { color: st.fill }, line: { color: st.line, width: 1 },
+    fontFace: TBL_FONT, fontSize: size, bold: st.b, color: st.color, align: "center", valign: "middle", margin: 4 });
+}
+// Straight arrow, horizontal or vertical
+function farrow(s, x1, y1, x2, y2, label) {
+  s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
+    flipH: x2 < x1, flipV: y2 < y1, line: { color: "595959", width: 1.5, endArrowType: "triangle" } });
+  if (label) s.addText(label, { x: Math.min(x1, x2), y: Math.min(y1, y2) - 0.32, w: Math.max(Math.abs(x2 - x1), 0.6), h: 0.3,
+    fontFace: TBL_FONT, fontSize: 14, bold: true, align: "center", color: GREY, isTextBox: true, margin: 0 });
+}
+function fline(s, x1, y1, x2, y2) {
+  s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), line: { color: "595959", width: 1.5 } });
+}
+// Audience question with four options; the answer is highlighted on the second step
+function mcq(title, question, opts, correct, img, notes, source) {
+  return twoStep((step) => {
+    const s = slide(title);
+    const tw = img ? 7.5 : W - 1.8;
+    s.addText(question, { x: 0.6, y: 1.25, w: tw, h: 1.0, fontFace: "Georgia", fontSize: 24, bold: true, valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+    opts.forEach((o, i) => {
+      const hit = step === 2 && i === correct;
+      s.addText([{ text: "ABCD"[i] + ".  " + o, options: { highlight: hit ? HL : undefined, bold: hit } }],
+        { x: 0.8, y: 2.55 + i * 0.95, w: tw - 0.2, h: 0.8, fontFace: "Georgia", fontSize: 22, valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+    });
+    if (img) pic(s, img.file, 8.3, 1.2, 4.8, 5.7, img.alt);
+    if (source) src(s, source);
+    s.addNotes(notes);
+    return s;
+  });
+}
+// Forest plot drawn as shapes. rows: { label, hr, lo, hi }; linear axis from o.min to o.max
+function forest(s, rows, o) {
+  const ax = o.x + o.labelW, aw = o.w - o.labelW, X = (v) => ax + ((v - o.min) / (o.max - o.min)) * aw;
+  const rh = o.rowH || 0.9, y1 = o.y + rh * rows.length;
+  s.addShape(pres.shapes.LINE, { x: X(1), y: o.y - 0.1, w: 0, h: y1 - o.y + 0.2, line: { color: "7F7F7F", width: 1, dashType: "dash" } });
+  s.addShape(pres.shapes.LINE, { x: ax, y: y1 + 0.1, w: aw, h: 0, line: { color: "595959", width: 1 } });
+  o.ticks.forEach((v) => s.addText(String(v), { x: X(v) - 0.4, y: y1 + 0.15, w: 0.8, h: 0.3, fontFace: TBL_FONT, fontSize: 14, align: "center", color: GREY, isTextBox: true, margin: 0 }));
+  if (o.axisL) s.addText(o.axisL, { x: ax, y: y1 + 0.5, w: X(1) - ax, h: 0.35, fontFace: TBL_FONT, fontSize: 14, align: "center", color: GREY, isTextBox: true, margin: 0 });
+  if (o.axisR) s.addText(o.axisR, { x: X(1), y: y1 + 0.5, w: ax + aw - X(1), h: 0.35, fontFace: TBL_FONT, fontSize: 14, align: "center", color: GREY, isTextBox: true, margin: 0 });
+  rows.forEach((r, i) => {
+    const cy = o.y + rh * (i + 0.5);
+    s.addText(r.label, { x: o.x, y: cy - rh / 2, w: o.labelW - 0.2, h: rh, fontFace: TBL_FONT, fontSize: 17, align: "right", valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+    s.addShape(pres.shapes.LINE, { x: X(r.lo), y: cy, w: X(r.hi) - X(r.lo), h: 0, line: { color: NAVY, width: 2.5 } });
+    s.addShape(pres.shapes.RECTANGLE, { x: X(r.hr) - 0.11, y: cy - 0.11, w: 0.22, h: 0.22, fill: { color: NAVY }, line: { color: NAVY, width: 1 } });
+    s.addText(`${r.hr.toFixed(2)} (${r.lo.toFixed(2)} to ${r.hi.toFixed(2)})`, { x: ax + aw + 0.15, y: cy - 0.25, w: 2.6, h: 0.5, fontFace: TBL_FONT, fontSize: 16, valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+  });
+}
+
+
+// ---------------------------------------------------------------- Helpers for this deck
+const QR_PDF = "qr-slides.png";
+const has = (f) => fs.existsSync(path.join(IMG, f));
+function spot(s, file, x, y, w, h, alt, desc) {
+  if (has(file)) return pic(s, file, x, y, w, h, alt);
+  holder(s, x, y, w, h, desc || alt);
+  return { x, y, w, h };
+}
+// Section page on a Gemini watercolor; until the picture exists, a white page with the title and a box for it
+function patientPage(title, sub, file, alt, side, notes) {
+  let s;
+  if (has(file)) s = bgDivider(title, sub, file, alt, side);
+  else {
+    s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
+    const tx = side === "left" ? 0.6 : 7.1, px = side === "left" ? 6.9 : 0.6;
+    s.addText(title, { x: tx, y: 1.55, w: 5.7, h: 2.2, fontFace: "Georgia", fontSize: 44, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
+    if (sub) s.addText(sub, { x: tx, y: 3.75, w: 5.7, h: 0.9, fontFace: "Georgia", fontSize: 22, align: "center", valign: "top", color: "595959", isTextBox: true, margin: 0 });
+    holder(s, px, 0.9, 5.8, 5.7, "Gemini watercolor: " + alt + " (" + file + ")");
+  }
+  s.addNotes(notes);
+  return s;
+}
+const TL = (s, t, x, y, w, h, o = {}) => s.addText(t, { x, y, w, h, fontFace: "Georgia", fontSize: o.size || 20, bold: !!o.b, italic: !!o.i,
+  align: o.align || "left", valign: o.valign || "top", color: o.color || "000000", highlight: o.hl ? HL : undefined, isTextBox: true, margin: 0 });
+const DRAWN = "Illustrative tracing drawn for this talk (simulated, longitudinal bipolar montage, negative up).";
+// Full-width EEG page with a question; the answer line replaces it on step 2
+function eegQ(title, file, qText, aText, notes, source, o = {}) {
+  return twoStep((step) => {
+    const s = slide(title);
+    pic(s, file, 0.6, 1.15, W - 1.2, o.h || 4.95, o.alt || "EEG page");
+    q(s, step === 1 ? qText : aText, o.qy || 6.2, { hl: step === 2, size: o.size || (step === 2 && aText.length > 70 ? 19 : 22) });
+    src(s, source || DRAWN);
+    s.addNotes(Array.isArray(notes) ? notes[step - 1] : notes);
+    return s;
+  });
+}
+// Two EEG pages side by side, labeled A and B
+function eegAB(title, fa, fb, qText, capA, capB, notes, source) {
+  return twoStep((step) => {
+    const s = slide(title);
+    const a = pic(s, fa, 0.35, 1.55, 6.25, 3.6, "EEG page A");
+    const b = pic(s, fb, 6.73, 1.55, 6.25, 3.6, "EEG page B");
+    TL(s, "A", a.x, 1.15, 1, 0.4, { b: true, size: 22 });
+    TL(s, "B", b.x, 1.15, 1, 0.4, { b: true, size: 22 });
+    if (step === 1) q(s, qText, 5.75);
+    else {
+      TL(s, capA, a.x, a.y + a.h + 0.15, a.w, 1.4, { size: 18, hl: true, align: "center" });
+      TL(s, capB, b.x, b.y + b.h + 0.15, b.w, 1.4, { size: 18, hl: true, align: "center" });
+    }
+    src(s, source || DRAWN);
+    s.addNotes(Array.isArray(notes) ? notes[step - 1] : notes);
+    return s;
+  });
+}
+function paperQ(title, titleImg, cite, result, source, notes) {
+  return twoStep((step) => {
+    const s = slide(title);
+    if (has(titleImg)) shot(s, titleImg, 0.6, 1.3, 6.0, 2.6, "Title block: " + cite);
+    else holder(s, 0.6, 1.3, 6.0, 2.6, "Title block from the PDF: " + cite + " (" + titleImg + ")");
+    const R = { x: 7.0, y: 1.3, w: 5.8, h: 5.4 };
+    if (step === 1) q(s, "What do you think they found?", 3.6, { x: R.x, w: R.w, h: 1.0 });
+    else result(s, R);
+    src(s, source);
+    s.addNotes(Array.isArray(notes) ? notes[step - 1] : notes);
+    return s;
+  });
+}
+
+// ---------------------------------------------------------------- Cover
+sec("Opening");
+{
+  const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
+  if (HAS_COVER) s.addImage({ path: COVER, x: -0.05, y: 0, w: 13.43, h: 7.5, altText: "Watercolor of an early ink-writing EEG machine with fan-fold paper" });
+  else holder(s, 0.5, 0.6, 6.2, 6.3, "Gemini watercolor: 1940s ink-writing EEG machine with fan-fold paper, quiet zone on the right (cover-eeg.png)");
+  const tx = 7.1, tw = W - 7.1 - 0.45;
+  s.addText("EEG in a Nutshell", { x: tx, y: 1.45, w: tw, h: 1.9, fontFace: "Georgia", fontSize: 40, bold: true, align: "center", valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+  s.addShape(pres.shapes.LINE, { x: tx + 1.2, y: 3.6, w: tw - 2.4, h: 0, line: { color: "A6A6A6", width: 1 } });
+  s.addText([
+    { text: "Mohammad Almeqdadi, MD", options: { bold: true, fontSize: 20, breakLine: true } },
+    { text: "Transplant Hepatologist and Gastroenterologist", options: { fontSize: 16, breakLine: true } },
+    { text: "Assistant Professor of Medicine and Surgery", options: { fontSize: 16, breakLine: true } },
+    { text: "X: @mfalmeqdadi", options: { fontSize: 16, color: "595959" } },
+  ], { x: tx, y: 4.0, w: tw, h: 1.6, fontFace: "Georgia", align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0, paraSpaceAfter: 4 });
+  s.addImage({ path: LOGO_IMG, x: tx + 0.15, y: 5.85, w: 3.79, h: 0.77, altText: "Tufts University School of Medicine" });
+  s.addImage({ path: path.join(IMG, QR_PDF), x: W - 1.7, y: 5.3, w: 1.3, h: 1.3, altText: "QR code linking to the slides PDF" });
+  s.addText("Slides (PDF)", { x: W - 1.83, y: 6.65, w: 1.55, h: 0.3, fontFace: "Georgia", fontSize: 11, align: "center", color: "595959", isTextBox: true, margin: 0 });
+  s.addText("Illustrations generated with Google Gemini", { x: 0.4, y: 7.0, w: 5, h: 0.3, fontFace: "Georgia", fontSize: 11, italic: true, color: "7F7F7F", isTextBox: true, margin: 0 });
+  s.addNotes("I'm a hepatologist, but my patients get a lot of EEGs, and most of us read the report without ever looking at the page. Today we read it the way the neurologist does. The patients are made up for teaching, and every EEG in this talk is a simulated tracing I drew for it, not a patient recording.");
+}
+{
+  const s = slide("Objectives");
+  body(s, [
+    "Know where the EEG came from",
+    "Read a routine EEG in a fixed order",
+    "Recognize normal sleep, common artifacts and the patterns that matter",
+    "Use the ICU EEG terms and know what counts as a seizure",
+    "Interpret the EEG in patients with liver disease",
+    "Know what automated and AI EEG reading can do today",
+  ], { size: 22, gap: 12, x: 0.7, w: 7.3, y: 1.45, h: 5.3 });
+  pic(s, "head-1020.png", 8.2, 1.25, 4.6, 5.5, "Head diagram with the 10-20 electrode positions");
+  s.addNotes("Six things. The last one is where this is all going, and it is moving fast.");
+}
+
+// ---------------------------------------------------------------- 61M
+sec("61M with cirrhosis");
+patientPage("61M with cirrhosis", "Admitted with SBP and AKI", "divider-ward.png", "a hospital ward bed by a window", "right",
+  "Alcohol-associated cirrhosis, abstinent for a year, MELD-Na 27. He was discharged 10 days ago after a variceal bleed and came back with abdominal pain and confusion.");
+{
+  const s = slide("Day 0");
+  table(s, [["", "Day 0", "Normal"],
+    ["Creatinine, mg/dL", { t: "2.9 (baseline 1.1)", red: true }, "0.7 to 1.2"],
+    ["Na, mEq/L", { t: "129", red: true }, "135 to 145"],
+    ["Total bilirubin, mg/dL", { t: "4.8", red: true }, "<1.2"],
+    ["INR", { t: "2.1", red: true }, "<1.1"],
+    ["WBC, /µL", { t: "13,800", red: true }, "4,000 to 11,000"],
+    ["Ammonia, µmol/L", { t: "92", red: true }, "<50"],
+    ["Ascitic fluid PMN, /µL", { t: "1,100", red: true }, "<250"]],
+    { x: 0.6, y: 1.4, w: 7.2, size: 18 });
+  table(s, [["Started on"], ["Cefepime 2 g IV q8h"], ["Vancomycin IV, by levels"], ["Albumin 1.5 g/kg"], ["Lactulose 30 mL TID"], ["Rifaximin 550 mg BID"]],
+    { x: 8.3, y: 1.4, w: 4.4, size: 18, noLabel: true });
+  q(s, "What's on your list?", 6.25);
+  s.addNotes("Health care-associated SBP, so broader coverage than ceftriaxone. AKI on top: think HRS-AKI after volume. HE grade 1 to 2 on admission. Don't point at the antibiotic dose; let them find it later. His CrCl is about 25 mL/min, and cefepime 2 g q8h is a normal-kidney dose.");
+}
+{
+  const s = slide("Day 3");
+  table(s, [["", "Day 0", "Day 3"],
+    ["Mental status", "Confused, oriented to person and place", { t: "Opens eyes to voice, no commands", red: true }],
+    ["Movements", "Asterixis", { t: "Multifocal myoclonus", red: true }],
+    ["Bowel movements a day", "3", "5"],
+    ["Creatinine, mg/dL", { t: "2.9", red: true }, { t: "3.4", red: true }],
+    ["Ammonia, µmol/L", { t: "92", red: true }, { t: "88", red: true }],
+    ["Temperature, °C", "38.1", "37.2"],
+    ["Ascitic PMN, /µL", { t: "1,100", red: true }, "180"],
+    ["Head CT", "", "No bleed"]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  q(s, "What's your next step?", 6.25);
+  s.addNotes("The SBP is treated: fever gone, PMN down. He has five bowel movements a day and an ammonia that didn't move, and he is worse. Glucose, sodium and CT are fine. Most people say more lactulose, maybe add something for HE. Neurology came by and asked for an EEG because of the myoclonus.");
+}
+{
+  const s = slide("His EEG on day 3");
+  pic(s, "eeg-61m-day3.png", 0.6, 1.15, W - 1.2, 4.95, "Ten-second EEG page from the patient on day 3");
+  q(s, "What do you see?", 6.2);
+  src(s, DRAWN);
+  s.addNotes("Leave it up. Most of the room will say 'abnormal'. Hold the answer: by the end of the next two sections you'll read this page yourself. We'll come back to him.");
+}
+
+// ---------------------------------------------------------------- History
+sec("History");
+patientPage("A little history", "1875 to now", "divider-history.png", "a stack of old fan-fold EEG paper with ink pens", "left",
+  "Five minutes of history. It explains why we still write negative up and why the bands have Greek letters.");
+{
+  const s = slide("Liverpool, 1875");
+  spot(s, "caton-1875.png", 0.6, 1.3, 6.4, 5.4, "Excerpt from Caton's 1875 BMJ report", "Excerpt from Caton R. The electric currents of the brain. BMJ 1875;2:278 (caton-1875.png)");
+  body(s, [
+    "Richard Caton, physiologist",
+    "Exposed cortex of rabbits and monkeys",
+    "A reflecting galvanometer: the light spot thrown on a wall",
+    "The currents changed with sleep, and when light hit the eyes",
+    "Almost nobody noticed",
+  ], { x: 7.4, w: 5.4, y: 1.5, h: 5.2, size: 21, gap: 12 });
+  src(s, "Caton R. The electric currents of the brain. Br Med J 1875;2:278.");
+  s.addNotes("Caton presented this to the British Medical Association in 1875. He used a Thomson reflecting galvanometer; the needle moved a mirror and a spot of light on the wall. Beck in Poland and Cybulski confirmed it around 1890. All on animals, all on exposed brain.");
+}
+twoStep((step) => {
+  const s = slide("Jena, 6 July 1924");
+  spot(s, "berger-1929.png", 0.6, 1.3, 6.4, 4.6, "Figure from Berger's 1929 paper", "Hans Berger's 1929 figure: the first human EEG with a time trace below it (public domain, berger-1929.png)");
+  body(s, [
+    "Hans Berger, psychiatrist",
+    "First EEG from the scalp of a living person",
+    "Waited 5 years to publish (1929)",
+    "Named the alpha and beta waves",
+  ], { x: 7.4, w: 5.4, y: 1.5, h: 3.4, size: 21, gap: 12 });
+  q(s, step === 1 ? "What was he looking for?" : "Proof of telepathy", 5.2, { x: 7.2, w: 5.8, hl: step === 2 });
+  src(s, "Berger H. Über das Elektrenkephalogramm des Menschen. Arch Psychiatr Nervenkr 1929;87:527-70.");
+  s.addNotes(step === 1 ? "Let them guess. Epilepsy is the usual answer."
+    : "In 1892, as a young cavalry soldier, Berger fell from his horse in front of a gun carriage and nearly died. That evening his sister, far away, insisted that their father telegraph him because she sensed he was in danger. He spent the rest of his career looking for the 'psychic energy' that could do that. What he found was the alpha rhythm. He was mocked and largely ignored, was pushed out of his post, and died in 1941.");
+  return s;
+});
+{
+  const s = slide("Then people believed him");
+  timeline(s, [
+    { y: "1934", t: "Adrian and Matthews, Cambridge, confirm the 'Berger rhythm' over the occipital lobes" },
+    { y: "1935", t: "Gibbs, Davis and Lennox, Boston: the EEG during seizures" },
+    { y: "1958", t: "Jasper: the 10-20 electrode system" },
+    { y: "1990s", t: "Paper and ink pens give way to digital EEG and video" },
+    { y: "2020s", t: "Continuous ICU EEG; automated and AI reads" },
+  ], 2.6, 0.9, W - 0.9, 18);
+  src(s, "Adrian ED, Matthews BHC. Brain 1934;57:355-85. Gibbs FA, Davis H, Lennox WG. Arch Neurol Psychiatry 1935;34:1133-48. Jasper HH. Electroencephalogr Clin Neurophysiol 1958;10:371-5.");
+  s.addNotes("Berger's work was taken seriously only when Lord Adrian, already a Nobel laureate, reproduced it in Cambridge in 1934. A year later the Gibbs and Lennox group in Boston recorded the EEG during seizures; we'll see what they found later. Jasper's 10-20 system in 1958 meant a recording in Montreal could be read in Boston. Paper EEG ran at 30 mm/s, which is why we still read 10-second pages.");
+}
+
+// ---------------------------------------------------------------- Basics
+sec("Basics");
+patientPage("Reading the page", "Where the signal comes from and how it gets on the screen", "divider-electrodes.png", "a tray of EEG cup electrodes with coiled wires", "right",
+  "The basics a neurologist takes for granted.");
+{
+  const s = slide("What the scalp electrode sees");
+  pic(s, "dipole.png", 0.5, 1.25, 6.2, 5.5, "Diagram of scalp, skull, CSF and cortex with pyramidal neurons lined up under an electrode");
+  body(s, [
+    "Summed postsynaptic potentials of pyramidal neurons, not action potentials",
+    "They have to fire together, lined up perpendicular to the surface",
+    "A spike needs about 10 cm² of cortex to show on the scalp",
+    "Deep, small or tangential sources can be missed",
+    "Skull and scalp smear the signal",
+  ], { x: 7.0, w: 5.9, y: 1.4, h: 5.4, size: 20, gap: 12 });
+  src(s, "Tao JX et al. Intracranial EEG substrates of scalp EEG interictal spikes. Epilepsia 2005;46:669-76.");
+  s.addNotes("Excitatory input on the apical dendrites near the surface makes the surface negative and the deep end positive: a dipole. Thousands of these in parallel add up. In Tao's intracranial study, about 90% of cortical spikes with a source area over 10 cm² showed on the scalp, and very few small ones did; 6 cm² is about the lower limit. That's why a normal scalp EEG doesn't rule out epilepsy, and why mesial temporal and deep foci can hide.");
+}
+{
+  const s = slide("The 10-20 system");
+  pic(s, "head-1020.png", 0.5, 1.2, 5.8, 5.6, "Head diagram with the 21 standard electrode positions");
+  body(s, [
+    "Electrodes 10% or 20% apart along nasion to inion and ear to ear",
+    "Odd numbers left, even right, z on the midline",
+    "Fp frontopolar, F frontal, C central, T temporal, P parietal, O occipital",
+    "T7, T8, P7, P8 are the old T3, T4, T5, T6",
+  ], { x: 6.8, w: 6.1, y: 1.5, h: 5.2, size: 21, gap: 14 });
+  src(s, "Jasper HH. Electroencephalogr Clin Neurophysiol 1958;10:371-5. Acharya JN et al. ACNS guideline 2: guidelines for standard electrode position nomenclature. J Clin Neurophysiol 2016;33:308-11.");
+  s.addNotes("Measured, not eyeballed: that's what makes two EEGs comparable. Many reports and older papers still use T3/T4/T5/T6; the newer names line up with the 10-10 system. The ear electrodes (A1, A2) are used as references.");
+}
+{
+  const s = slide("The montage");
+  pic(s, "head-banana.png", 0.5, 1.2, 5.8, 5.6, "Double banana montage drawn as arrows from front to back in five chains");
+  body(s, [
+    "Each channel is one electrode minus the next one: Fp1-F7, F7-T7…",
+    "Five chains front to back: left temporal, left parasagittal, midline, right parasagittal, right temporal",
+    "The 'double banana'",
+    "By convention, negative is up",
+    "Referential montages compare every electrode to one reference",
+  ], { x: 6.8, w: 6.1, y: 1.4, h: 5.4, size: 20, gap: 12 });
+  src(s, "Acharya JN et al. ACNS guideline 3: a proposal for standard montages. J Clin Neurophysiol 2016;33:312-6.");
+  s.addNotes("Negative up is a leftover from the first amplifiers and nobody changed it. In a bipolar channel you see the difference between two neighbors. If both see the same thing, the channel is flat. That's why a widespread pattern can look small in bipolar and big in referential, and why we localize by phase reversal, next slide.");
+}
+twoStep((step) => {
+  const s = slide("Where is it coming from?");
+  const r = pic(s, "chain-phase-reversal.png", 1.2, 1.2, 8.0, 4.7, "Four channels of the left temporal chain with a sharp transient");
+  if (step === 1) q(s, "Which electrode?", 2.9, { x: 9.3, w: 3.6, h: 1.2 });
+  else body(s, [
+    { t: "F7", b: true, hl: true, nb: true, size: 30 },
+    { t: "The two channels that share F7 point at each other: a phase reversal", nb: true, size: 19 },
+  ], { x: 9.3, w: 3.7, y: 2.0, h: 3.5 });
+  src(s, DRAWN);
+  s.addNotes(step === 1 ? "Two seconds of the left temporal chain. Give them a minute."
+    : "Fp1-F7 goes down, F7-T7 goes up. Both channels contain F7, once as the second electrode and once as the first. When the deflections point toward each other, the electrode they share is the most negative: that's where the spike is. If the deflections at the ends of a chain are biggest and nothing reverses, the maximum is at the end of the chain, and you need a referential montage.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("Name the band");
+  const r = pic(s, "bands-strips.png", 1.6, 1.2, 8.0, 5.2, "Four three-second single-channel strips of different frequencies, gray line every second");
+  const names = [["Alpha", "8 to 13 Hz"], ["Delta", "<4 Hz"], ["Beta", ">13 Hz"], ["Theta", "4 to 7 Hz"]];
+  names.forEach((nm, i) => {
+    const y = r.y + (r.h / 4) * i;
+    TL(s, "ABCD"[i], 0.8, y + r.h / 8 - 0.25, 0.6, 0.5, { b: true, size: 24, align: "center" });
+    if (step === 2) TL(s, nm[0] + ", " + nm[1], 9.8, y + r.h / 8 - 0.25, 3.3, 0.5, { size: 21, hl: true });
+  });
+  if (step === 1) TL(s, "Gray lines are 1 second apart", 9.8, 3.3, 3.2, 1.0, { size: 18, color: GREY, i: true });
+  src(s, DRAWN);
+  s.addNotes(step === 1 ? "Count the waves between two gray lines." : "Greek letters in the order they were named, not in order of frequency: Berger named alpha and beta, Walter named delta in 1936 and theta came later. Fast activity in a sedated patient is usually a drug effect: benzodiazepines and barbiturates.");
+  return s;
+});
+eegQ("Healthy adult, awake", "eeg-normal-awake.png", "What happens halfway through?",
+  "Eyes open. The posterior alpha rhythm goes away: it reacts",
+  ["Healthy adult, awake, eyes closed at the start.",
+    "The posterior dominant rhythm sits over P and O, 8.5 to 13 Hz in adults, and it attenuates when the eyes open. The two down-going waves in the Fp channels are the eye opening and a blink: the cornea is positive, so Fp1 and Fp2 go positive. Reactivity matters. A posterior rhythm that is slow (<8 Hz) or doesn't react is abnormal, and in the ICU reactivity is one of the best signs we have."]);
+eegQ("Drowsy, then asleep", "eeg-sleep-n2.png", "What are these?",
+  "Vertex wave (1 s), spindles (2.5, 5.5, 7.5 s), K-complex (4.5 s): stage N2 sleep",
+  ["No alpha now. Point at the sharp wave around 1 second and the bursts after it.",
+    "Vertex waves are sharp and negative over Cz; in young people they can look alarming and get called spikes. Spindles are 11 to 15 Hz bursts over the center of the head; a K-complex is a big slow biphasic wave, often with a spindle after it. Normal sleep on an ICU EEG is a good sign: the brain still cycles."]);
+
+// artifacts
+eegQ("Is this the brain?", "art-blink.png", "What is this?",
+  "Eye blinks: Fp1 and Fp2 go positive, so the Fp channels deflect down",
+  ["Four down-going waves, only in the channels that start at Fp1 or Fp2.",
+    "The eye is a dipole: cornea positive, retina negative. Eyes roll up with a blink, the cornea comes closer to Fp1 and Fp2, and they go positive. No field behind F3 or F4, nothing on the other side of the head that a brain source would make. Frontal slow waves in the ICU are often eye movements: ask the tech to put electrodes below the eyes."]);
+eegQ("Is this the brain?", "art-muscle.png", "What is this?",
+  "Muscle: a jaw clench, then chewing. Temporal channels, too fast for the brain",
+  ["Look at which channels and how fast.",
+    "Temporalis and frontalis muscle. Very fast, spiky, in the temporal chains, with the brain rhythm still visible underneath in the parasagittal chains. Chewing makes rhythmic bursts. In the ICU, shivering, myoclonus and a patient grinding the teeth all do this, and they can hide or mimic a seizure."]);
+eegQ("Is this the brain?", "art-ecg.png", "What is this?",
+  "EKG artifact: every sharp wave lines up with a QRS",
+  ["Small sharp waves, regularly spaced. Look at the bottom channel.",
+    "EKG artifact is worst in the left-sided and referential channels and in people with a short, wide neck. Always look at the EKG channel before calling periodic sharp waves. Pulse artifact is a slower wave from an electrode over a scalp artery, a little after each QRS."]);
+eegQ("Is this the brain?", "art-60hz-pop.png", "What is this?",
+  "A bad T8 electrode (60 Hz) and electrode pops at P3",
+  ["Two different problems on one page.",
+    "60 Hz looks like a thick fuzzy band in the two channels that share T8. High impedance: the tech should re-gel it. The two sharp transients in C3-P3 and P3-O1 point at each other, so they 'phase reverse' at P3, but nothing at all shows in the neighboring channels. A real discharge has a field. A single electrode with a sudden, huge, isolated change is an electrode pop."]);
+
+// ---------------------------------------------------------------- Advanced reading
+sec("Reading it like a neurologist");
+patientPage("Reading it like a neurologist", "Slowing, spikes and the ICU patterns", "divider-reading-room.png", "an EEG reading station with two dark monitors", "left",
+  "Now the abnormal.");
+{
+  const s = slide("Read it in the same order every time");
+  table(s, [["", "What you look at", "Normal adult, awake"],
+    ["1. Background", "Posterior rhythm, frequency", "8.5 to 13 Hz"],
+    ["2. Symmetry", "Left vs right", "Equal, within 50% amplitude"],
+    ["3. Reactivity", "Eyes open, voice, pain", "Changes"],
+    ["4. State", "Drowsy, sleep", "Vertex waves, spindles"],
+    ["5. On top", "Slowing, spikes, periodic patterns", "None"]],
+    { x: 0.8, y: 1.5, w: W - 1.6, size: 20 });
+  q(s, "Then the report: normal or abnormal, and why", 5.7, { size: 22 });
+  src(s, "Tatum WO et al. ACNS guideline 7: guidelines for EEG reporting. J Clin Neurophysiol 2016;33:328-32.");
+  s.addNotes("This is how the neurologist reads a page. The background first, before anything superimposed catches your eye. A report that says 'diffuse slowing, no epileptiform discharges' is answering steps 1 and 5.");
+}
+eegAB("Two kinds of slowing", "eeg-focal-slowing.png", "eeg-generalized-slowing.png", "What does each one tell you?",
+  "Left temporal polymorphic delta. Look for a structural lesion",
+  "Diffuse theta and delta, no alpha. Encephalopathy: toxic, metabolic, drugs",
+  ["Left: compare the left temporal chain with everything else. Right: compare the whole page with the awake normal.",
+    "Focal polymorphic delta means something is wrong under those electrodes: stroke, tumor, abscess, contusion. Generalized slowing tells you the brain is not working well, not why. The more delta and the less reactive, the worse the encephalopathy. It's the EEG of most of our inpatients with HE, sepsis or uremia."]);
+eegAB("Spike or not?", "eeg-spike-left-temporal.png", "eeg-wicket.png", "Which one would you call epileptiform?",
+  "Left anterior temporal spikes, phase reversal at F7",
+  "Wicket spikes in drowsiness: a benign variant. Don't call them",
+  ["A real spike stands out from the background, has an after-going slow wave and a field. Benign variants come in runs and look like the background.",
+    "A is epileptiform. B is a run of arch-shaped 7 to 8 Hz waves over the temporal regions in a drowsy adult, sometimes one side, sometimes the other: wicket spikes. Other benign variants that get overcalled: small sharp spikes of sleep, 14 and 6 positive spikes, rhythmic midtemporal theta of drowsiness. Overreading normal variants is one of the common reasons people carry a wrong diagnosis of epilepsy."]);
+eegQ("A 9-year-old who stares", "eeg-3hz-spike-wave.png", "What is this?",
+  "Generalized 3 Hz spike-and-wave: an absence seizure",
+  ["Her teacher says she 'zones out' twenty times a day. They had her hyperventilate.",
+    "The pattern Gibbs, Davis and Lennox described in 1935. It starts and stops abruptly, generalized, frontal maximum, about 3 per second. Hyperventilation brings it out. The fact that a seizure type had its own signature is what made the EEG a clinical test."]);
+{
+  const s = slide("The ICU EEG has its own language");
+  table(s, [["Main term 1: where", "Main term 2: what", "Plus modifiers"],
+    ["G: generalized", "PD: periodic discharges", "+F: superimposed fast activity"],
+    ["L: lateralized", "RDA: rhythmic delta activity", "+R: superimposed rhythmic activity"],
+    ["BI: bilateral independent", "SW: spike-and-wave", "+S: superimposed sharp waves"],
+    ["UI: unilateral independent", "", ""],
+    ["Mf: multifocal", "", ""]],
+    { x: 0.6, y: 1.5, w: W - 1.2, size: 19, noLabel: true });
+  q(s, "Then frequency, prevalence, duration, sharpness, evolution", 5.3, { size: 22 });
+  src(s, "Hirsch LJ et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 version. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
+  s.addNotes("Put main term 1 and main term 2 together: GPDs, LPDs, GRDA, LRDA, BIPDs. Since 2012 the ACNS terms replaced vague words like 'PLEDs' and, importantly for us, 'triphasic waves'. The 2021 version calls them GPDs with triphasic morphology, because the shape doesn't tell you the cause.");
+}
+twoStep((step) => {
+  const s = slide("Name them");
+  const r = pic(s, "acns-examples.png", 0.9, 1.25, W - 1.8, 5.0, "Four EEG snippets, each with a left and a right channel");
+  const pos = [[r.x, r.y], [r.x + r.w * 0.505, r.y], [r.x, r.y + r.h * 0.475], [r.x + r.w * 0.505, r.y + r.h * 0.475]];
+  const nm = ["GPDs", "LPDs", "GRDA", "LRDA"];
+  pos.forEach(([x, y], i) => {
+    TL(s, "ABCD"[i], x + 0.1, y - 0.02, 0.4, 0.45, { b: true, size: 22 });
+    if (step === 2) TL(s, nm[i], x + 0.55, y, 1.6, 0.45, { b: true, size: 20, hl: true });
+  });
+  src(s, DRAWN + " One left and one right channel per pattern.");
+  s.addNotes(step === 1 ? "Two questions for each: both sides or one, and discharges or rhythmic waves."
+    : "LPDs (the old PLEDs) usually mean an acute structural injury on that side and carry a high seizure risk. GRDA is common and nonspecific, often frontal in encephalopathy. LRDA is the one people underrate: it is as linked to seizures as LPDs.");
+  return s;
+});
+{
+  const s = slide("When is it a seizure?");
+  table(s, [["", "ACNS 2021"],
+    ["Electrographic seizure", "Epileptiform discharges >2.5 Hz for ≥10 s, or definite evolution for ≥10 s"],
+    ["Electrographic status", "≥10 min continuous, or ≥20% of any 60 min"],
+    ["Ictal-interictal continuum", "PDs or SW 1.0 to 2.5 Hz for ≥10 s, or slower with plus or fluctuation; LRDA >1 Hz with plus or fluctuation"]],
+    { x: 0.6, y: 1.5, w: W - 1.2, size: 19 });
+  pic(s, "pocket-notebook.jpg", 9.4, 4.4, 3.4, 2.4, "Watercolor of a pocket notebook, a pen and a penlight");
+  src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
+  s.addNotes("Evolution means a change in frequency, location or morphology over time, not just waxing and waning. The ictal-interictal continuum is the gray zone: patterns that may be doing harm but don't meet seizure criteria. That's where the antiseizure drug trial comes in.");
+}
+eegQ("Which one is a seizure?", "iic-strips.png", "Which one is a seizure?",
+  "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is GPDs at 1 Hz",
+  ["Three single channels, 10 seconds each. A on top, C at the bottom.",
+    "A: periodic discharges at 1 Hz, steady: GPDs, not a seizure on its own. B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure. Count against the gray lines."],
+  DRAWN, { h: 4.9 });
+eegQ("70F, not waking up after a fall", "eeg-seizure.png", "What's happening?",
+  "Electrographic seizure, left temporal: rhythmic, builds up, slows and spreads",
+  ["Subdural hematoma on the left, evacuated yesterday. She hasn't woken up. Nobody has seen her shake.",
+    "A nonconvulsive seizure: low-amplitude rhythmic theta in the left temporal chain that gets bigger, slows to delta and spreads to the parasagittal chain. Without the EEG this is 'slow to wake up after surgery'."]);
+eegQ("ICU, day 4", "eeg-burst-suppression.png", "What is this?",
+  "Burst suppression",
+  ["ICU patient, intubated.",
+    "Bursts of mixed activity separated by flat periods. Two big causes: drugs (propofol, pentobarbital, midazolam at high doses, used on purpose for refractory status) and severe brain injury, classically after cardiac arrest. Bursts that look identical every time after an arrest are a bad sign. Always know the sedation before you interpret it."]);
+twoStep((step) => {
+  const s = slide("How long should you record?");
+  vbars(s, [
+    { label: "1 hour", v: 56, show: step === 2, color: SLATE },
+    { label: "12 hours", v: 82, show: step === 2, color: SLATE },
+    { label: "24 hours", v: 88, show: step === 2 },
+    { label: "48 hours", v: 93, show: step === 2, color: SLATE }],
+    { x: 1.2, y: 1.9, w: 7.6, h: 3.4, max: 100 });
+  TL(s, "Patients with a seizure on cEEG: first seizure seen by…", 1.2, 1.3, 7.6, 0.5, { size: 18, color: GREY, align: "center" });
+  body(s, [
+    "570 ICU patients on continuous EEG",
+    "19% had seizures",
+    "92% of those were only nonconvulsive",
+  ], { x: 9.2, w: 3.8, y: 1.9, h: 3.5, size: 19, gap: 12 });
+  q(s, step === 1 ? "How long would you record?" : "24 hours finds most. Comatose patients often need longer", 6.05, { hl: step === 2, size: 22 });
+  src(s, "Claassen J et al. Detection of electrographic seizures with continuous EEG monitoring in critically ill patients. Neurology 2004;62:1743-8. PMID 15159460.");
+  s.addNotes(step === 1 ? "A routine EEG is 20 to 30 minutes."
+    : "Columbia, New York. In the patients who had seizures, the first one showed in the first hour in 56%, by 24 hours in 88%, by 48 hours in 93%. Comatose patients were more likely to need more than 24 hours. A 30-minute EEG misses most of these. The timing numbers here are as cited in later reviews of the paper; check against the original table before quoting them.");
+  return s;
+});
+{
+  const s = slide("Who needs more than an hour?");
+  table(s, [["2HELPS2B", "Points"],
+    ["Frequency >2 Hz of any periodic or rhythmic pattern", "1"],
+    ["Sporadic epileptiform discharges", "1"],
+    ["LPDs, LRDA or BIPDs", "1"],
+    ["Plus features", "1"],
+    ["Prior seizure", "1"],
+    ["Brief ictal rhythmic discharges (BIRDs)", "2"]],
+    { x: 0.6, y: 1.4, w: 8.2, size: 18 });
+  table(s, [["Score", "Seizure risk"], ["0", "~5%"], ["1", "~12%"], ["≥2", ">25%"]], { x: 9.3, y: 1.4, w: 3.5, size: 18, noLabel: true });
+  q(s, "Score ≥2 on the first hour: record at least 24 hours", 5.8, { size: 22 });
+  src(s, "Struck AF et al. JAMA Neurol 2017;74:1419-24, PMID 29052706. Struck AF et al. JAMA Neurol 2020;77:500-7 (1-hour validation).");
+  s.addNotes("Built from a multicenter cEEG database. The 2020 study showed that one hour of screening EEG is enough to put a patient in a risk group. A score of 0 after an hour: the chance of a seizure later is about 5%, and you can usually stop. Not validated after cardiac arrest.");
+}
+{
+  const s = slide("Nonconvulsive status: the Salzburg criteria");
+  table(s, [["Patient without a known epileptic encephalopathy", ""],
+    ["Epileptiform discharges >2.5 Hz", "NCSE"],
+    ["Discharges ≤2.5 Hz, or rhythmic delta or theta >0.5 Hz, plus one of:", ""],
+    ["   EEG and clinical improvement after an IV antiseizure drug", "NCSE"],
+    ["   Subtle clinical ictal signs", "NCSE"],
+    ["   Typical evolution", "NCSE"],
+    ["   EEG improves, the patient doesn't", "Possible NCSE"]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  src(s, "Leitinger M et al. Lancet Neurol 2016;15:1054-62 (sensitivity 97.7%, specificity 89.6% in the validation cohort). Later cohorts: lower specificity.");
+  s.addNotes("Salzburg, Austria. This is how the benzodiazepine or levetiracetam trial fits in. If the discharges go away and the patient wakes up, it was NCSE. If the EEG cleans up but the patient doesn't change, it is only possible NCSE: benzodiazepines make GPDs disappear from almost any cause, including metabolic ones. Independent cohorts since 2016 found good sensitivity but more false positives than the original paper.");
+}
+
+// ---------------------------------------------------------------- Back to 61M and the liver
+sec("The liver");
+patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.png", "a hospital ward bed by a window", "right",
+  "Now you can read his EEG.");
+eegQ("His EEG on day 3", "eeg-61m-day3.png", "Now, what do you see?",
+  "GPDs with triphasic morphology, 1.5 to 2 Hz, frontal maximum, slow background",
+  ["Go through the order: background, symmetry, reactivity, state, then what's on top.",
+    "Slow background, symmetric. On top, generalized periodic discharges at about 1.5 to 2 per second, biggest frontally, with a small up, a big down and a slower up: triphasic. They come a little later in the back channels than in the front. A few years ago the report would have said 'triphasic waves, consistent with metabolic encephalopathy', and everybody would have read that as HE."]);
+{
+  const s = slide("Where the name came from");
+  table(s, [["", "Where", "What they described"],
+    ["1949", "Boston City Hospital", "Adams, Foley: asterixis"],
+    ["1950", "Boston City Hospital", "Foley, Watson, Adams: slow waves in hepatic coma"],
+    ["1955", "Mayo Clinic", "Bickford, Butt: 'triphasic waves'"],
+    ["1957", "Royal Free, London", "Sherlock's group: EEG grades"]],
+    { x: 0.6, y: 1.4, w: 8.3, size: 17 });
+  spot(s, "bickford-1955.png", 9.2, 1.3, 3.8, 4.8, "Title block of Bickford and Butt 1955", "Title block: Bickford RG, Butt HR. Hepatic coma: the electroencephalographic pattern. J Clin Invest 1955 (bickford-1955.png)");
+  src(s, "Foley JM, Watson CW, Adams RD. Trans Am Neurol Assoc 1950;51:161-5. Bickford RG, Butt HR. J Clin Invest 1955;34:790-9, PMID 14381508. Parsons-Smith BG et al. Lancet 1957;273:867-71.");
+  s.addNotes("Raymond Adams and Joseph Foley named asterixis, from the Greek for 'not fixed', and then described the EEG in hepatic coma. Bickford and Butt at Mayo gave the triphasic wave its name in 1955. Two years later Sheila Sherlock's group at the Royal Free graded the EEG in liver disease, and grading the EEG went along with grading the patient. So triphasic waves and the liver have been linked from the start, which is part of why people still read them as HE.");
+}
+twoStep((step) => {
+  const s = slide("What else does this?");
+  table(s, [["Cause", "In a patient with cirrhosis"],
+    [ans(step, "Hepatic encephalopathy"), ans(step, "Precipitant, lactulose response")],
+    [ans(step, "Uremia, AKI"), ans(step, "HRS-AKI, ATN")],
+    [ans(step, "Sepsis"), ans(step, "SBP, pneumonia, line")],
+    [ans(step, { t: "Drugs: cefepime, lithium, baclofen, ifosfamide", b: true }), ans(step, { t: "Renal dose for the real GFR", b: true })],
+    [ans(step, "Hyponatremia, hypercalcemia, hypoglycemia"), ans(step, "Na 129")],
+    [ans(step, "Nonconvulsive status"), ans(step, "EEG plus an IV drug trial")]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18, noLabel: true });
+  if (step === 1) q(s, "What can cause GPDs with triphasic morphology?", 5.9);
+  src(s, "Faigle R, Sutter R, Kaplan PW. J Clin Neurophysiol 2013;30:505-16, PMID 24084183. Kaplan PW, Sutter R. J Clin Neurophysiol 2015;32:401-5.");
+  s.addNotes(step === 1 ? "Ask the room. They'll get HE and uremia."
+    : "The pattern is not specific for HE, or even for metabolic encephalopathy. Older series found more renal than hepatic causes, and plenty of patients with no metabolic problem at all. In our patient three of these overlap: HE, AKI and a drug that builds up in AKI.");
+  return s;
+});
+paperQ("Cefepime", "payne-2017.png", "Payne LE et al. Cefepime-induced neurotoxicity: a systematic review. Crit Care 2017;21:276",
+  (s, R) => {
+    vbars(s, [
+      { label: "Triphasic waves", v: 40 }, { label: "NCSE", v: 25, red: true, color: RED }, { label: "Dose too high for GFR", v: 48, color: SLATE }, { label: "Better after stopping", v: 89, color: SLATE }],
+      { x: R.x, y: R.y + 0.6, w: R.w, h: 3.6, max: 100 });
+    TL(s, "135 patients, 37 reports", R.x, R.y, R.w, 0.5, { size: 18, color: GREY, align: "center" });
+  },
+  "Payne LE et al. Crit Care 2017;21:276. PMID 29137682.",
+  ["A systematic review of case reports and series, 1980 to 2016.",
+    "Of those who had an EEG: triphasic waves in 40%, NCSE in 25%, myoclonic status 7%, focal sharp waves 39%. Almost half got a dose too high for their kidney function, but a quarter were toxic at an appropriate dose. Symptoms started a median of a few days after the first dose and got better in 89% once the drug was stopped or dialyzed. Cirrhosis makes it worse: creatinine overestimates the GFR, so the 'renal dose' is often still too high."]);
+twoStep((step) => {
+  const s = slide("What would you do?");
+  table(s, [["Day 3", ""],
+    ["Cefepime", "2 g IV q8h, day 3"],
+    ["Creatinine", { t: "3.4 mg/dL, CrCl about 20 mL/min", red: true }],
+    ["EEG", "GPDs with triphasic morphology, 1.5 to 2 Hz"],
+    ["Ammonia", "88, on lactulose and rifaximin"]],
+    { x: 0.6, y: 1.4, w: 7.6, size: 18 });
+  pic(s, "pocket-notebook.jpg", 8.7, 1.3, 4.2, 3.4, "Watercolor of a pocket notebook, a pen and a penlight");
+  if (step === 1) q(s, "What would you do?", 5.6);
+  else body(s, [
+    { t: "Stop cefepime. Meropenem, renally dosed", hl: true },
+    "Keep lactulose and rifaximin",
+    "Neurology: IV levetiracetam trial on the EEG",
+    "Dialysis clears cefepime if he gets worse",
+  ], { x: 0.6, y: 4.6, w: 12, h: 2.3, size: 20, gap: 4 });
+  src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. Payne LE et al. Crit Care 2017;21:276.");
+  s.addNotes(step === 1 ? "Let them decide: more lactulose, an antiseizure drug, change the antibiotic, dialysis."
+    : "The single most useful step is stopping the drug. Many neurologists would do a trial with a nonsedating drug (levetiracetam), or a small benzodiazepine dose while watching the EEG and the patient. In a patient with HE, lorazepam can make him sleepier and muddy the answer. If he wakes up as the discharges go away, that was NCSE.");
+  return s;
+});
+eegQ("Day 5", "eeg-61m-day5.png", "What changed?",
+  "Awake and following commands. Diffuse slowing, no periodic discharges",
+  ["Cefepime stopped on day 3. Levetiracetam trial: discharges went away, no clinical change in the first hour. Ammonia 85 on day 5, creatinine 3.1.",
+    "He woke up over 48 hours with almost the same ammonia and kidney function. The EEG still shows mild to moderate generalized slowing, which is what you expect with cirrhosis and some HE. This was cefepime neurotoxicity on top of HE. The ammonia didn't tell us that; the drug list and the kidney did."]);
+{
+  const s = slide("Grading HE: the bedside and the EEG");
+  table(s, [["West Haven", "At the bedside", "Typical EEG"],
+    ["Covert (minimal, 1)", "Normal exam, abnormal tests", "Normal, or slower alpha"],
+    ["2", "Lethargy, disoriented to time, asterixis", "Theta, some delta"],
+    ["3", "Somnolent, rousable, confused", "Delta; GPDs with triphasic morphology"],
+    ["4", "Coma", "Delta, then low voltage or suppression"]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  q(s, "The EEG follows the grade, but it doesn't name the cause", 5.4, { size: 22 });
+  src(s, "Vilstrup H et al. Hepatology 2014;60:715-35, PMID 25042402. EEG column: typical findings from Parsons-Smith BG et al. Lancet 1957 and later reviews; the pattern varies.");
+  s.addNotes("The EEG slows as HE deepens, and the 1957 Sherlock grades were built on that. Two cautions: sedatives, sepsis and uremia do the same thing, and GPDs can show up at more than one grade. Where the EEG really earns its place in HE: an unexplained coma, myoclonus, a patient not improving on treatment, or the question of seizures.");
+}
+{
+  const s = slide("Covert HE: where the EEG fits");
+  table(s, [["Test", "What it needs", "Catch"],
+    ["PHES (paper and pencil)", "Patient cooperation, 15 min", "Norms by country, learning effect"],
+    ["Animal naming, Stroop (EncephalApp)", "Phone or bedside, minutes", "Education and age"],
+    ["Critical flicker frequency", "A device", "Color vision"],
+    ["Spectral EEG", "EEG, software, 10 min", "No cooperation, no learning effect"]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  q(s, "Spectral EEG: mean dominant frequency and theta power from P3-P4", 5.4, { size: 21 });
+  src(s, "Vilstrup H et al. Hepatology 2014;60:715-35. Amodio P et al. J Hepatol 2008;49:346-53.");
+  s.addNotes("The guideline lists EEG among the accepted tests for covert HE. Its advantages are that the patient doesn't have to do anything and it can't be practiced. The disadvantage is that it needs an EEG and someone to analyze it, so in the US almost nobody uses it clinically. Automated EEG measures (and the bispectral index, studied for grading overt HE) are the bridge between this and the AI section.");
+}
+patientPage("24F, day 2", "Acetaminophen, grade 3 HE, intubated", "divider-icu.png", "an ICU bed with a patient's head wrapped in EEG electrode gauze", "left",
+  "Second patient. Acetaminophen overdose three days ago, grade 3 HE, intubated for airway on day 2.");
+{
+  const s = slide("Day 2");
+  table(s, [["", "Day 2"],
+    ["GCS", { t: "E1 VT M4", red: true }],
+    ["Pupils", "3 mm, reactive"],
+    ["Ammonia, µmol/L", { t: "180", red: true }],
+    ["INR", { t: "6.8", red: true }],
+    ["Lactate, mmol/L", { t: "4.1", red: true }],
+    ["Creatinine, mg/dL", { t: "2.4, on CRRT", red: true }],
+    ["Sedation", "Propofol"]],
+    { x: 0.6, y: 1.4, w: 7.4, size: 18 });
+  pic(s, "pocket-notebook.jpg", 8.6, 1.3, 4.3, 3.6, "Watercolor of a pocket notebook, a pen and a penlight");
+  q(s, "Does she need an EEG? An antiseizure drug?", 5.9, { size: 22 });
+  s.addNotes("She meets King's College criteria and is listed. On propofol, you can't examine her for seizures, and seizures raise intracranial pressure. Ask the room before the next slide.");
+}
+twoStep((step) => {
+  const s = slide("Phenytoin in ALF: two trials");
+  table(s, [["", "Ellis 2000", "Bhatia 2004"],
+    ["Where", "King's College, London", "AIIMS, New Delhi"],
+    ["Patients", "42, grade 3 to 4 HE", "42, ALF"],
+    ["Seizures looked for", "Subclinical, on EEG", "Clinical"],
+    ["Seizures, control", ans(step, { t: "10 of 22", red: true }), ans(step, "23%")],
+    ["Seizures, phenytoin", ans(step, "3 of 20"), ans(step, "25%")],
+    ["Survival", ans(step, "No difference"), ans(step, "No difference")]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  q(s, step === 1 ? "What do you think they found?" : "Monitor the EEG in grade 3 to 4 HE. No proven benefit from prophylactic phenytoin", 6.1, { hl: step === 2, size: step === 1 ? 24 : 20 });
+  src(s, "Ellis AJ, Wendon JA, Williams R. Hepatology 2000;32:536-41. Bhatia V, Batra Y, Acharya SK. J Hepatol 2004;41:89-96.");
+  s.addNotes(step === 1 ? "Both trials gave phenytoin to half of 42 patients with ALF."
+    : "Ellis found subclinical seizures on the EEG in almost half of the controls and fewer with phenytoin, and less cerebral edema at autopsy, but no survival difference. Bhatia looked at clinical seizures and found no difference in seizures, edema or survival (mortality about 70% in both). Different endpoints, both small. What I take from it: in grade 3 to 4 HE, and especially once she is sedated and paralyzed, get continuous EEG; treat seizures you find; don't give prophylactic phenytoin. Check the Ellis numbers against the paper before quoting them.");
+  return s;
+});
+mcq("Day 10 after liver transplant", "55M on tacrolimus, trough 14 ng/mL, BP 178/96. First generalized seizure. What's on the MRI?",
+  ["Central pontine myelinolysis", "Bilateral parieto-occipital vasogenic edema", "Subdural hematoma", "Normal"], 1,
+  { file: "pocket-notebook.jpg", alt: "Watercolor of a pocket notebook, a pen and a penlight" },
+  "PRES: posterior reversible encephalopathy syndrome. Calcineurin inhibitors, hypertension and low magnesium after transplant. The EEG often shows posterior slowing and occipital sharp waves or seizures. Control the blood pressure, correct magnesium, lower the tacrolimus or switch, and treat seizures. Osmotic demyelination is the right answer for a different question: the sodium that was corrected too fast.",
+  "Fugate JE, Rabinstein AA. Lancet Neurol 2015;14:914-25.");
+
+// ---------------------------------------------------------------- Future
+sec("Where it's heading");
+patientPage("Where it's heading", "Trends, rapid EEG and AI", "divider-future.png", "a slim EEG headband resting on a folded hospital blanket", "right",
+  "The EEG has hardly changed in 70 years. That's starting to change.");
+eegQ("Four hours on one screen", "spectrogram.png", "What happened?",
+  "Repeated seizures, then none after treatment at hour 2.5",
+  ["A spectrogram from the left hemisphere: time across, frequency up, power as color.",
+    "Quantitative EEG compresses hours into one picture. Each 'flame' is a seizure. ICU nurses and fellows can learn to spot them and call neurology, but the raw EEG still has to be read: chewing and suction make flames too."],
+  "Illustrative spectrogram drawn for this talk (simulated).", { h: 4.6, alt: "Four-hour EEG spectrogram" });
+{
+  const s = slide("EEG in 5 minutes");
+  spot(s, "rapid-eeg-headband.png", 0.6, 1.3, 5.6, 5.4, "Watercolor of a disposable EEG headband", "Gemini spot: disposable EEG headband (rapid-eeg-headband.png)");
+  body(s, [
+    "A disposable headband any trained ICU nurse can place",
+    "Automated seizure-burden alert",
+    "Answers 'is she seizing?' before a tech can come in",
+    "DECIDE: faster and more accurate bedside assessment of suspected NCSE",
+    "Still needs a full EEG if it's positive",
+  ], { x: 6.7, w: 6.2, y: 1.5, h: 5.2, size: 20, gap: 12 });
+  src(s, "Vespa PM et al. Evaluating the clinical impact of rapid response electroencephalography: the DECIDE multicenter prospective observational clinical study. Crit Care Med 2020;48:1249-57.");
+  s.addNotes("Most hospitals don't have an EEG tech in-house around the clock. These systems use a limited set of electrodes and an algorithm that measures seizure burden; the tracing goes to a neurologist remotely. The DECIDE study was manufacturer-supported and observational.");
+}
+paperQ("SCORE-AI", "score-ai-2023.png", "Tveit J et al. Automated interpretation of clinical electroencephalograms using artificial intelligence. JAMA Neurol 2023;80:805-12",
+  (s, R) => {
+    table(s, [["Trained on", "30,493 routine EEGs, 17 experts"],
+      ["Tested on", "9,785 EEGs and 100 multicenter EEGs"],
+      ["AUC by abnormality", "0.89 to 0.96"],
+      ["Accuracy", { t: "88.3%, similar to experts", b: true }]],
+      { x: R.x, y: R.y + 0.4, w: R.w, size: 17, header: false });
+  },
+  "Tveit J et al. JAMA Neurol 2023;80:805-12. PMID 37338864.",
+  ["A deep learning model that reads a whole routine EEG and sorts it: normal, or abnormal and which kind (epileptiform focal or generalized, nonepileptiform focal or diffuse).",
+    "Developed by a Scandinavian group on EEGs read with the SCORE structured system. It matched experts on the main categories. It is meant for routine outpatient EEGs, not ICU recordings, and the authors pitch it for places without enough readers. The model doesn't see the patient."]);
+twoStep((step) => {
+  const s = slide("SPaRCNet: the ICU patterns");
+  if (has("sparcnet-2023.png")) shot(s, "sparcnet-2023.png", 0.6, 1.3, 5.2, 2.2, "Title block: Jing J et al. Neurology 2023");
+  else holder(s, 0.6, 1.3, 5.2, 2.2, "Title block from the PDF: Jing J et al. Neurology 2023;100:e1750-62 (sparcnet-2023.png)");
+  body(s, ["Trained on ICU EEG segments labeled by 20 experts", "Six classes: seizure, LPD, GPD, LRDA, GRDA, other"],
+    { x: 0.6, y: 3.8, w: 5.2, h: 2.8, size: 19, gap: 10 });
+  TL(s, "Experts it outperformed, %", 6.2, 1.3, 6.8, 0.5, { size: 18, color: GREY, align: "center" });
+  vbars(s, [
+    { label: "Seizure", v: 45, show: step === 2 }, { label: "LPD", v: 20, show: step === 2, color: SLATE },
+    { label: "GPD", v: 50, show: step === 2, color: SLATE }, { label: "LRDA", v: 75, show: step === 2, color: SLATE },
+    { label: "GRDA", v: 55, show: step === 2, color: SLATE }],
+    { x: 6.2, y: 1.9, w: 6.8, h: 3.6, max: 100 });
+  if (step === 1) q(s, "How do you think it did?", 6.3, { x: 6.2, w: 6.8 });
+  src(s, "Jing J et al. Development of expert-level classification of seizures and rhythmic and periodic patterns during EEG interpretation. Neurology 2023;100:e1750-62. PMID 36878708.");
+  s.addNotes(step === 1 ? "Boston, the Westover group at MGH and Beth Israel."
+    : "For seizures it did better than 45% of the 20 experts, for LRDA better than 75%. Expert-level, not super-human, and the experts disagree with each other on these patterns, which is the point: an algorithm that is consistent may be worth as much as one that is brilliant. None of this is approved to replace the neurologist's read.");
+  return s;
+});
+{
+  const s = slide("Out of the hospital, and into the cortex");
+  spot(s, "behind-ear-eeg.png", 0.6, 1.3, 5.2, 5.4, "Watercolor of a small behind-the-ear EEG recorder", "Gemini spot: small behind-the-ear recorder with a thin lead (behind-ear-eeg.png)");
+  body(s, [
+    "Behind-the-ear and subscalp EEG: weeks to months at home",
+    "Counting seizures patients don't notice, and trying to forecast them",
+    "Sleep and anesthesia depth already use processed EEG",
+    "Speech BCIs: electrodes on or in the cortex turned attempted speech into text at 62 and 78 words per minute (2023)",
+  ], { x: 6.3, w: 6.6, y: 1.4, h: 5.3, size: 19, gap: 12 });
+  src(s, "Willett FR et al. Nature 2023;620:1031-6. Metzger SL et al. Nature 2023;620:1037-46.");
+  s.addNotes("The speech BCIs are not scalp EEG; one used microelectrode arrays in the cortex, the other a high-density grid on the surface. But they come from the same idea Berger had in 1924, that you can read something useful from the brain's electrical activity. He wanted telepathy. A hundred years later we can turn attempted speech into text in a patient with ALS or a brainstem stroke.");
+}
+
+// ---------------------------------------------------------------- Close
+sec("Close");
+{
+  const s = slide("Back to our patients");
+  table(s, [["", "EEG", "What we did"],
+    ["61M, cirrhosis", "GPDs, triphasic morphology", "Stopped cefepime; awake by day 5"],
+    ["24F, acetaminophen ALF", "Continuous EEG", "Treat seizures if found; no prophylaxis"]],
+    { x: 0.6, y: 1.4, w: W - 1.2, size: 18 });
+  body(s, [
+    "Read the page in order: background, symmetry, reactivity, state, then what's on top",
+    "Triphasic waves in a cirrhotic: check the drug list and the kidney before you blame ammonia",
+    "Grade 3 to 4 HE in ALF: continuous EEG, no prophylactic phenytoin",
+    "First hour of ICU EEG worrisome (2HELPS2B ≥2): record at least 24 hours",
+    "Use spectrograms and AI to find the hours that matter, then look at the raw EEG",
+  ], { x: 0.6, y: 3.3, w: W - 1.2, h: 3.5, size: 19, gap: 6 });
+  s.addNotes("What I'd do. And ask your neurologist to show you the page; they like it when someone asks.");
+}
+{
+  const s = slide(null, { master: "BLANK" });
+  s.addImage({ path: path.join(IMG, "pause-stethoscope.jpg"), x: -0.05, y: 0, w: 13.43, h: 7.5, altText: "Watercolor of a coiled stethoscope on ivory paper" });
+  const cx = 0.8, cw = 5.7;
+  s.addText("Questions?", { x: cx, y: 1.3, w: cw, h: 1.3, fontFace: "Georgia", fontSize: 54, align: "center", valign: "middle", color: "000000", isTextBox: true, margin: 0 });
+  s.addText("X: @mfalmeqdadi", { x: cx, y: 2.75, w: cw, h: 0.5, fontFace: "Georgia", fontSize: 20, align: "center", color: "595959", isTextBox: true, margin: 0 });
+  s.addImage({ path: path.join(IMG, QR_PDF), x: cx + cw / 2 - 1.25, y: 3.5, w: 2.5, h: 2.5, altText: "QR code linking to the slides PDF" });
+  s.addText("Slides (PDF)", { x: cx, y: 6.1, w: cw, h: 0.35, fontFace: "Georgia", fontSize: 14, align: "center", color: "595959", isTextBox: true, margin: 0 });
+  s.addNotes("The QR code opens the slides PDF.");
+  endMain();
+}
+
+(async () => {
+  addSlideNumbers();
+  await pres.writeFile({ fileName: OUT });
+  await applyTheme(OUT, THEME);
+  console.log("wrote", OUT);
+})();

@@ -24,7 +24,7 @@ Read each line out loud as if you were presenting it on rounds. If it sounds lik
 ### Never write this
 
 - **Slogans, aphorisms and clever closers.** No punchlines, no lines that sound good and say nothing ("running out of liver", "look again tomorrow"). Ask: would Mohammad say this on rounds? If the answer is "I'd never write like this", cut it or say the plain version.
-- **Cliché section titles.** "Two patients, same ICU" and anything built like a magazine headline is out. Name the section for what happens in it: "Bed 4, 28F, 4 days of nausea".
+- **Cliché section titles.** "Two patients, same ICU" and anything built like a magazine headline is out. Name the section for what happens in it: "28F, 4 days of nausea".
 - **AI words:** delve, crucial, pivotal, robust, leverage, landscape, tapestry, navigate, realm, multifaceted, seamless, underscore, showcase.
 - **Stock openers and closers:** "Let's dive in", "In today's fast-paced world", "In conclusion", "Key takeaways", a closing slide that repeats the deck.
 - **Em-dash chains.** Use a period or a comma. At most an occasional single dash.
@@ -38,6 +38,7 @@ Read each line out loud as if you were presenting it on rounds. If it sounds lik
 - **Time of day** ("tonight", "night shift", "this afternoon"). Use Hour 0, Hour 12, Day 2.
 - **An audience line** on the cover or anywhere else.
 - **"Transfer to a transplant center".** Tufts is a liver transplant center: "call transplant hepatology".
+- **Bed numbers as case labels** ("Bed 4", "Bed 12"). Use age, sex and the problem instead (Mohammad, 2026-11-28).
 
 ### Rewrite examples
 
@@ -48,7 +49,7 @@ Read each line out loud as if you were presenting it on rounds. If it sounds lik
 | You dialyze the ammonia, not the creatinine | In ALF, start CRRT for the ammonia |
 | Kidney response is not the same endpoint as living | 90-day mortality was not different |
 | Not one after the other | All three start in the first hour |
-| Two patients, same ICU | Bed 4 and Bed 7 |
+| Two patients, same ICU | 28F with acetaminophen ALF and 54M with ACLF |
 
 ### Humor
 

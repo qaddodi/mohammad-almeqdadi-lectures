@@ -47,6 +47,7 @@ This file comes from two places: a read-through of the 18 decks in `lectures/` (
 - Hedge stacks ("may potentially help") or committee wording copied from guidelines.
 - Time of day. These are noon conferences, so no "tonight", "night shift", "midnight" or "this afternoon". Case timelines use Hour 0, Hour 12, Day 2.
 - An audience line on the cover or anywhere else ("For pulmonary and critical care fellows").
+- Bed numbers as case labels ("Bed 4", "Bed 12"). Name the patient by age, sex and the problem: "28F, 4 days of nausea" (Mohammad, 2026-11-28, for every deck).
 - "Transfer to a transplant center". Tufts is a liver transplant center. Write "call transplant hepatology".
 
 **Humor** is light and occasional, where it helps a teaching moment: "BAM!!" in the diarrhea deck, "I know what you're thinking..." before the CVVH slide. Not in every section.
@@ -97,7 +98,7 @@ Mohammad's rule (2026-10-27): a table cell should read on one line.
 
 - **One line per cell.** Shorten the wording before you shrink the font or let a cell wrap. Use the abbreviations the room already knows (INR, HE, CRRT, MAP, Na, Cr, ALP, DILI, AIH, PBW). Lists inside a cell, one item per line, are fine.
 - **Columns sized to the text.** Give short columns what they need and let the longest column take the rest. Don't split the width evenly by habit.
-- **Alignment.** The first column holds the row labels and is left-aligned. The header row and the value columns are centered. A column whose cells still wrap, or that holds a list, is left-aligned as a whole, never mixed within one column. Comparison tables with no label column (Bed 4 vs Bed 7) are centered throughout. A first column of short values (one or two words, such as test names, panel names or signs) is centered like the rest (Mohammad, 2026-10-28); long row labels stay left. In flowcharts and summary charts use symbols and abbreviations (>, <, ≥, 2× ULN, 10⁷), not words like "above" or "or more" (Mohammad, 2026-10-28). Dose-adjustment tables go in an appendix, not the main talk.
+- **Alignment.** The first column holds the row labels and is left-aligned. The header row and the value columns are centered. A column whose cells still wrap, or that holds a list, is left-aligned as a whole, never mixed within one column. Comparison tables with no label column (patient A vs patient B) are centered throughout. A first column of short values (one or two words, such as test names, panel names or signs) is centered like the rest (Mohammad, 2026-10-28); long row labels stay left. In flowcharts and summary charts use symbols and abbreviations (>, <, ≥, 2× ULN, 10⁷), not words like "above" or "or more" (Mohammad, 2026-10-28). Dose-adjustment tables go in an appendix, not the main talk.
 - **Bold sparingly.** Row labels in a comparison grid, and the one value or verdict per table that matters. Abnormal values stay red. Never bold an answer on the question step of a reveal.
 - **Use the space.** If the table leaves half the slide empty, raise the font (Calibri 18 to 22) instead of leaving small text floating at the top.
 - In build.js the `table()` helper does the sizing, row heights and alignment. Pass `noLabel: true` for tables without a label column, and check the build log for `wrap:` lines.
@@ -116,7 +117,7 @@ Mohammad's rule (2026-10-27): a table cell should read on one line.
 
 Nothing before a reveal may give the answer away. This was the most common mistake in the ALF deck. Check:
 
-- **Section pages.** Don't name the diagnosis. "Bed 4, 28F, 4 days of nausea", not "Acetaminophen ALF". A section image can spoil too: the edematous brain went after the reveal, not before it.
+- **Section pages.** Don't name the diagnosis. "28F, 4 days of nausea", not "Acetaminophen ALF". A section image can spoil too: the edematous brain went after the reveal, not before it.
 - **Question wording.** Don't ask "Is this acute liver failure?" when that is the answer. Leave the prompt empty, then reveal "This is acute liver failure".
 - **Titles.** "Will fixing the kidney hurt the lungs?" is the answer in a title. Use "What would you do for his kidney today?"
 - **Objectives.** Keep them neutral. "Manage the brain in ALF", not "Start CRRT for ammonia without waiting for a renal indication".
