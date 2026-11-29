@@ -38,6 +38,7 @@ Read each line out loud as if you were presenting it on rounds. If it sounds lik
 - **Time of day** ("tonight", "night shift", "this afternoon"). Use Hour 0, Hour 12, Day 2.
 - **An audience line** on the cover or anywhere else.
 - **"Transfer to a transplant center".** Tufts is a liver transplant center: "call transplant hepatology".
+- **Panels or boxes behind titles** on section pages or anywhere else. Place the words on the empty part of the picture (Mohammad, 2026-11-29).
 - **Bed numbers as case labels** ("Bed 4", "Bed 12"). Use age, sex and the problem instead (Mohammad, 2026-11-28).
 
 ### Rewrite examples

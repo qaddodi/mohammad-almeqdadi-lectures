@@ -47,6 +47,8 @@ This file comes from two places: a read-through of the 18 decks in `lectures/` (
 - Hedge stacks ("may potentially help") or committee wording copied from guidelines.
 - Time of day. These are noon conferences, so no "tonight", "night shift", "midnight" or "this afternoon". Case timelines use Hour 0, Hour 12, Day 2.
 - An audience line on the cover or anywhere else ("For pulmonary and critical care fellows").
+- Unnamed highlights. When a figure or EEG marks a finding, write its name next to the mark ("Spindle", "Pop at P3"). Marks never overlap each other (Mohammad, 2026-11-29).
+- Rectangles, panels or boxes behind titles or subtitles, on section pages or anywhere else. Keep the words on the empty part of the picture instead (Mohammad, 2026-11-29: "NEVER EVER do this").
 - Bed numbers as case labels ("Bed 4", "Bed 12"). Name the patient by age, sex and the problem: "28F, 4 days of nausea" (Mohammad, 2026-11-28, for every deck).
 - "Transfer to a transplant center". Tufts is a liver transplant center. Write "call transplant hepatology".
 

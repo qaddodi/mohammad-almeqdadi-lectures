@@ -348,12 +348,6 @@ function bgDivider(title, sub, file, alt, side = "left") {
   const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
   s.addImage({ path: path.join(IMG, file), x: -0.05, y: 0, w: 13.43, h: 7.5, altText: alt });
   const tx = side === "left" ? 0.5 : 7.35, tw = side === "left" ? 5.9 : 5.6;
-  // a soft paper-coloured panel sized to the words, so they stay readable where the picture runs under them
-  const tl = Math.max(1, Math.ceil((textW(title, 42) * 1.2) / (tw - 0.3)));
-  const sl = sub ? Math.max(1, Math.ceil((textW(sub, 22) * 1.2) / (tw - 0.3))) : 0;
-  const py = 3.6 - tl * 0.72 - 0.25, ph = 3.8 + sl * 0.38 + 0.3 - py;
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: tx - 0.1, y: py, w: tw + 0.2, h: ph, rectRadius: 0.15,
-    fill: { color: "FBF7EF", transparency: 18 }, line: { type: "none" }, objectName: "Panel" });
   // bottom-anchored so a two-line title grows upward instead of into the subtitle
   s.addText(title, { x: tx, y: 1.0, w: tw, h: 2.6, fontFace: "Georgia", fontSize: 42, align: "center", valign: "bottom",
     color: "000000", isTextBox: true, margin: 0, lineSpacingMultiple: 0.95 });
