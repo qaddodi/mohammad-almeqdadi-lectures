@@ -213,8 +213,8 @@ def normal_awake(seed=2):
         g = field((cx, -0.98), 0.36)
         env = 0.7 + 0.3 * np.sin(2 * np.pi * p.t / 1.7 + cx * 3)
         p.V += np.outer(g, 55 * a * env * band(p.r, p.n, 9.4, 10.6))
-    # eye opening: Fp positive deflection, then a few small blinks
-    p.add(5.5, lambda tt: 1 / (1 + np.exp(-tt / 0.05)) * np.exp(-np.clip(tt, 0, None) / 1.2), (0, 1.15), 0.32, 160)
+    # eye opening: eyes come down, the positive cornea moves away from Fp1/Fp2, so Fp goes relatively negative (up); later a blink (down)
+    p.add(5.5, lambda tt: 1 / (1 + np.exp(-tt / 0.05)) * np.exp(-np.clip(tt, 0, None) / 1.2), (0, 1.15), 0.32, -160)
     p.add(8.3, blink, (0, 1.15), 0.32, 130)
     plot_page(p, "eeg-normal-awake.png", hl=[(0.05, 5.2, [3], "#1B7F8E", "Posterior alpha, eyes closed"), (0.05, 5.2, [7], "#1B7F8E"), (0.05, 5.2, [13], "#1B7F8E"), (0.05, 5.2, [17], "#1B7F8E"), (5.35, 6.5, [0, 4, 10, 14], "#D9730D", "Eyes open"), (8.15, 8.85, [0, 4, 10, 14], "#D9730D", "Blink")])
 

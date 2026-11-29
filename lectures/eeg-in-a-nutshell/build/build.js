@@ -750,7 +750,7 @@ twoStep((step) => {
 eegQ("Healthy adult, awake", "eeg-normal-awake.png", "What happens halfway through?",
   "Eyes open. The posterior alpha rhythm goes away: it reacts",
   ["Healthy adult, awake, eyes closed at the start.",
-    "The posterior dominant rhythm sits over P and O, 8.5 to 13 Hz in adults, and it attenuates when the eyes open. The two down-going waves in the Fp channels are the eye opening and a blink: the cornea is positive, so Fp1 and Fp2 go positive. Reactivity matters. A posterior rhythm that is slow (<8 Hz) or doesn't react is abnormal, and in the ICU reactivity is one of the best signs we have."]);
+    "The posterior dominant rhythm sits over P and O, 8.5 to 13 Hz in adults, and it attenuates when the eyes open. The cornea is positive. When the eyes open they come down from under the lids, the cornea moves away from Fp1 and Fp2, and the Fp channels go up. The later down-going wave is a blink: the eyes roll up and the cornea comes close to Fp1 and Fp2. Reactivity matters. A posterior rhythm that is slow (<8 Hz) or doesn't react is abnormal, and in the ICU reactivity is one of the best signs we have."]);
 eegQ("Drowsy, then asleep", "eeg-sleep-n2.png", "What are these?",
   "Vertex wave (1 s), spindles (2.5, 5.5, 7.5 s), K-complex (4.5 s): stage N2 sleep",
   ["No alpha now. Point at the sharp wave around 1 second and the bursts after it.",
@@ -849,11 +849,11 @@ twoStep((step) => {
   const s = slide("Which one is a seizure?");
   const r = pic(s, step === 2 ? "iic-strips-hl.png" : "iic-strips.png", 1.3, 1.15, W - 1.9, 4.9, "Three single-channel 10-second strips, labeled A, B and C");
   ["A", "B", "C"].forEach((L, i) => TL(s, L, 0.55, r.y + (r.h / 3) * i + r.h / 6 - 0.3, 0.6, 0.6, { b: true, size: 30, align: "center", valign: "middle" }));
-  q(s, step === 1 ? "A, B or C?" : "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is GPDs at 1 Hz",
+  q(s, step === 1 ? "A, B or C?" : "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is periodic discharges at 1 Hz",
     6.2, { hl: step === 2, size: step === 2 ? 19 : 24 });
   src(s, DRAWN + " Gray lines are 1 second apart.");
   s.addNotes(step === 1 ? "Three single channels, 10 seconds each. Count the waves between two gray lines, and watch whether anything changes from left to right."
-    : "A: periodic discharges at 1 Hz, steady: GPDs, not a seizure on its own. B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure.");
+    : "A: periodic discharges at 1 Hz, steady, not a seizure on its own (one channel can't tell you if they are generalized). B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure.");
   return s;
 });
 eegQ("70F, not waking up after a fall", "eeg-seizure.png", "What's happening?",
