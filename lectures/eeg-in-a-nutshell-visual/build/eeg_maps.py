@@ -45,6 +45,10 @@ def vals(arr, floor=True):
     return {n: float(arr[IDX[n]]) for n in G.NAMES19}
 
 
+def only(d, keep):
+    return {k: (v if k in keep else 0.0) for k, v in d.items()}
+
+
 def scaled(d, level):
     m = max(d.values())
     return {k: level * v / m for k, v in d.items()}
@@ -63,21 +67,52 @@ def maps():
     _, ts = D.day3_page(12)
     jobs = [
         # file, values, category, view, labels
-        ("map-alpha.png", vals(bandpow(V("eeg-normal-awake.png"), 8.5, 11.5, 0, 5)), "normal", "back", ["O1", "O2", "Pz"]),
+        ("map-alpha.png", vals(bandpow(V("eeg-normal-awake.png"), 8.5, 11.5, 0, 5)), "normal", "top", ["O1", "O2", "Pz"]),
         ("map-vertex.png", vals(at(V("eeg-sleep-n2.png"), [1.3], -1)), "normal", "top", ["Cz"]),
-        ("map-blink.png", vals(at(V("art-blink.png"), [1.2, 3.9, 4.5, 7.8], +1, 0.05)), "artifact", "front", ["Fp1", "Fp2"]),
-        ("map-muscle.png", vals(bandpow(V("art-muscle.png"), 30, 90, 0.5, 2.5)), "artifact", "front", ["F7", "F8"]),
+        ("map-blink.png", vals(at(V("art-blink.png"), [1.2, 3.9, 4.5, 7.8], +1, 0.05)), "artifact", "top", ["Fp1", "Fp2"]),
+        ("map-muscle.png", only(vals(bandpow(V("art-muscle.png"), 30, 90, 0.5, 2.5)), ["F7", "T7", "F8", "T8"]), "artifact", "top", ["F7", "T7", "F8", "T8"]),
         ("map-focal-delta.png", vals(bandpow(V("eeg-focal-slowing.png"), 0.8, 2.8)), "abnormal", "left", ["F7", "T7"]),
-        ("map-diffuse-slow.png", scaled(vals(bandpow(V("eeg-generalized-slowing.png"), 1, 7), floor=False), 0.6), "abnormal", "top", []),
         ("map-spike-f7.png", vals(at(V("eeg-spike-left-temporal.png"), [1.7, 5.25, 8.4], -1)), "abnormal", "left", ["F7"]),
-        ("map-spike-wave.png", vals(bandpow(V("eeg-3hz-spike-wave.png"), 2.5, 3.8, 2.6, 7.4)), "abnormal", "front-high", ["Fz"]),
         ("map-seizure-left.png", vals(bandpow(V("eeg-seizure.png"), 2.5, 7.5, 4, 9.5)), "abnormal", "left", ["T7"]),
         ("map-seizure-right.png", vals(bandpow(V("eeg-24f-hour6.png"), 2.5, 7.5, 5, 9.9)), "abnormal", "right", ["T8"]),
-        ("map-pres.png", vals(bandpow(V("eeg-pres.png"), 1, 7)), "abnormal", "back", ["O1", "O2"]),
-        ("map-gpd-frontal.png", vals(at(V("eeg-61m-day3.png"), [t + 0.03 for t in ts], +1, 0.012)), "abnormal", "front-high", ["Fz"]),
+        ("map-gpd-frontal.png", vals(at(V("eeg-61m-day3.png"), [t + 0.03 for t in ts], +1, 0.012)), "abnormal", "top", ["Fp1", "Fp2", "Fz"]),
     ]
+    import eeg_illus as I
     for f, v, cat, view, labs in jobs:
-        G.head_map(f, v, cat, view=view, label_names=labs)
+        if view == "top":  # seen from above: the flat head of the montage diagram, so nothing has to be turned in the mind
+            I.flat_map(f, v, "#" + "".join(f"{int(round(c * 255)):02X}" for c in G.CAT[cat]), labs)
+        else:
+            G.head_map(f, v, cat, view=view, label_names=labs)
+    diffuse_spectra(V("eeg-normal-awake.png"), V("eeg-generalized-slowing.png"))
+
+
+def diffuse_spectra(Vn, Vs):
+    """Page B against a normal page: average spectrum over all electrodes. 'Where' isn't the point of diffuse slowing."""
+    import matplotlib.pyplot as plt
+    from scipy.signal import welch
+    fig = plt.figure(figsize=(6.4, 5.6), dpi=200)
+    ax = fig.add_axes([0.1, 0.13, 0.86, 0.8])
+    for V_, col, lab, x, ha in ((Vn[:, :5 * FS], "#1B7F8E", "Normal page:\npeak at 10 Hz", 11.2, "left"), (Vs, "#C00000", "Page B: theta and\ndelta, no 10 Hz peak", 1.4, "left")):
+        f, P = welch(V_, fs=FS, nperseg=2 * FS, axis=1)
+        P = P.mean(0)
+        k = (f >= 1) & (f <= 20)
+        f, P = f[k], np.convolve(P[k], np.ones(3) / 3, mode="same")
+        if col == "#1B7F8E":
+            ref = P.max()
+        P = P / ref
+        ax.fill_between(f, 0, P, color=col, alpha=0.12, lw=0)
+        ax.plot(f, P, color=col, lw=2.6)
+        ax.text(x, 0.75 if col == "#1B7F8E" else P.max() + 0.13, lab, color=col, fontsize=15, fontweight="bold", ha=ha, va="center")
+    ax.set_xlim(1, 20); ax.set_ylim(0, None)
+    ax.set_xticks([4, 8, 13, 20]); ax.set_yticks([])
+    ax.set_xlabel("Hz", fontsize=14); ax.set_ylabel("Power", fontsize=14)
+    ax.tick_params(labelsize=13)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    for sp in ("left", "bottom"):
+        ax.spines[sp].set_color("#7F7F7F")
+    fig.savefig(os.path.join(G.OUT, "diffuse-spectra.png"), facecolor="white"); plt.close(fig)
+    print("wrote diffuse-spectra.png")
 
 
 G.VIEWS["front-high"] = ((0, 0.8, 0.8), (0, 0, 1))
@@ -118,31 +153,51 @@ def extend(a, b, frac):
 
 
 def head_1020_side():
+    """The two measured lines: nasion to inion (10-20-20-20-20-10) and preauricular point to Cz (10-20-20)."""
     G.setup()
-    pl = G.plotter((1800, 1500))
-    pl.add_mesh(G.HEAD, color=G.SKIN_HEX, smooth_shading=True, specular=0.25, specular_power=20, ambient=0.17)
-    nas, ini = G.EL["NAS"][0], None
-    # inion: past Oz by the same step as Pz->Oz
+    pl = G.plotter((1900, 1600))
+    pl.add_mesh(G.HEAD, color=G.SKIN_HEX, smooth_shading=True, specular=0.05, specular_power=20, ambient=0.24)
+    nas = G.EL["NAS"][0]
     ini = extend("Pz", "Oz", 1.0)
-    mid = [nas, "Fpz", "Fz", "Cz", "Pz", "Oz", ini]
-    tube(pl, surface_path(mid), "#1F4E79", r=1.1)
-    cor = [G.EL["A1"][0], "T7", "C3", "Cz"]
-    tube(pl, surface_path(cor), "#2E7D8C", r=1.1)
+    pre = G.EL["A1"][0]
+    mid_pts = [nas, "Fpz", "Fz", "Cz", "Pz", "Oz", ini]
+    cor_pts = [pre, "T7", "C3", "Cz"]
+    tube(pl, surface_path(mid_pts), "#1F4E79", r=1.1)
+    tube(pl, surface_path(cor_pts), "#2E7D8C", r=1.1)
     G.add_electrodes(pl, G.NAMES19 + ["Fpz", "Oz"])
-    G.set_view(pl, ((-1, 0.08, 0.5), (0, 0, 1)), zoom=1.1, dist=650)
-    labs = [(n, G.EL[n][0] + G.EL[n][1] * 3, {"size": 20, "dy": -36, **({"dx": 34} if n == "Fp1" else {})}) for n in G.NAMES19 + ["Fpz", "Oz"]]
+    for p in (nas, ini, pre):  # landmarks: small dark dots
+        pl.add_mesh(pv.Sphere(radius=3.2, center=p), color="#2B2B2B", smooth_shading=True)
+    G.set_view(pl, ((-1, 0.35, 0.45), (0, 0, 1)), zoom=1.05, dist=650)
     pl.render()
-    labs = [l for l in labs if G.facing(pl, G.EL[l[0]][0], G.EL[l[0]][1], 0.25)]
-    # percentages along the midline: 10, 20, 20, 20, 20, 10
-    mids = {"10%": (nas, G.EL["Fpz"][0]), "20%": (G.EL["Fz"][0], G.EL["Cz"][0]), "20% ": (G.EL["Cz"][0], G.EL["Pz"][0]),
-            "10% ": (G.EL["Oz"][0], ini)}
-    for k, (a, b) in mids.items():
-        p = (a + b) / 2
-        i = G.HEAD.find_closest_point(p)
-        labs.append((k.strip(), G.HEAD.points[i] + G.HEAD.point_data["Normals"][i] * 4, {"size": 19, "color": "#1F4E79", **{"10%": {"dx": -120, "dy": 30}, "10% ": {"dx": 60, "dy": 58}}.get(k, {"dy": -34})}))
-    labs.append(("Nasion", nas + np.array([0, 18, -4]), {"size": 17, "color": "#595959", "weight": "normal", "dy": 95, "dx": -10}))
-    labs.append(("Inion", ini + np.array([0, -20, -6]), {"size": 17, "color": "#595959", "weight": "normal"}))
-    labs.append(("Ear", G.EL["A1"][0] + np.array([-5, 0, -16]), {"size": 17, "color": "#595959", "weight": "normal"}))
+    pos = lambda p: G.EL[p][0] if isinstance(p, str) else p
+    c2 = G.to_screen(pl, [G.CENTER])[0]
+    labs = []
+
+    def seg_labels(pts, pcts, col, name_side):
+        """Each percentage centered on its own segment, pushed out from the head; electrode names pushed the other way."""
+        P = [pos(p) for p in pts]
+        scr = G.to_screen(pl, P)
+        for k, pc in enumerate(pcts):
+            m3 = surface_path([P[k], P[k + 1]], n=21)[10]
+            m2 = G.to_screen(pl, [m3])[0]
+            d = scr[k + 1] - scr[k]; nrm = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9)
+            if nrm @ (m2 - c2) < 0:
+                nrm = -nrm
+            labs.append((pc, m3, {"size": 19, "color": col, "dx": nrm[0] * 46, "dy": nrm[1] * 46}))
+        for k, (p, sp) in enumerate(zip(pts, scr)):
+            if isinstance(p, str) and p not in name_side.get("skip", ()):
+                d = scr[min(k + 1, len(scr) - 1)] - scr[max(k - 1, 0)]
+                nrm = np.array([-d[1], d[0]]) / (np.linalg.norm(d) + 1e-9)
+                if nrm @ (sp - c2) > 0:
+                    nrm = -nrm
+                o = {"dx": 0, "dy": -52} if p == "Cz" else {"dx": nrm[0] * 44, "dy": nrm[1] * 44}  # Cz above the arc, clear of the ear-to-ear line
+                labs.append((p, G.EL[p][0], {"size": 20, **o}))
+
+    seg_labels(mid_pts, ["10%", "20%", "20%", "20%", "20%", "10%"], "#1F4E79", {})
+    seg_labels(cor_pts, ["10%", "20%", "20%"], "#2E7D8C", {"skip": ("Cz",)})
+    labs.append(("Nasion", nas, {"size": 19, "dx": -30, "dy": 52, "ha": "right"}))
+    labs.append(("Inion", ini, {"size": 19, "dx": 30, "dy": 40, "ha": "left"}))
+    labs.append(("Preauricular point", pre, {"size": 19, "dy": 56}))
     G.save_with_labels(pl, "head-1020-side.png", labs)
 
 
@@ -176,24 +231,41 @@ def radial_labels(pl, names, push=46):
     return labs
 
 
-def head_banana_3d(view=((-0.75, 0.12, 0.8), (0, 0, 1)), fname="head-banana-3d.png"):
+def head_banana_3d(fname="head-banana-3d.png"):
+    """Both bananas: the head from high on the left and from high on the right, side by side, front toward the outside."""
+    import matplotlib.pyplot as plt
+    from PIL import Image
     G.setup()
-    pl = G.plotter((1600, 1600))
-    pl.add_mesh(G.HEAD, color=G.SKIN_HEX, smooth_shading=True, specular=0.25, specular_power=20, ambient=0.17)
-    for chain, col in CHAINS:
-        for a, b in zip(chain[:-1], chain[1:]):
-            path = surface_path([a, b], n=40, lift=3.2)
-            path = path[5:-6]  # stop short of the cups
-            tube(pl, path, col, r=1.5, arrow=True)
-    G.add_electrodes(pl, G.NAMES19)
-    G.set_view(pl, view, zoom=1.0, dist=700)
-    pl.render()
-    labs = [(n, G.EL[n][0] + G.EL[n][1] * 3, {"size": 19, "dy": -36}) for n in G.NAMES19 if G.facing(pl, G.EL[n][0], G.EL[n][1], 0.2)]
-    G.save_with_labels(pl, fname, labs)
+    parts = []
+    for side, view in (("left", ((-1, 0.02, 0.5), (0, 0, 1))), ("right", ((1, 0.02, 0.5), (0, 0, 1)))):
+        pl = G.plotter((1500, 1400))
+        pl.add_mesh(G.HEAD, color=G.SKIN_HEX, smooth_shading=True, specular=0.05, specular_power=20, ambient=0.24)
+        for chain, col in CHAINS:
+            for a_, b_ in zip(chain[:-1], chain[1:]):
+                path = surface_path([a_, b_], n=40, lift=3.2)[5:-6]  # stop short of the cups
+                tube(pl, path, col, r=1.5, arrow=True)
+        G.add_electrodes(pl, G.NAMES19)
+        G.set_view(pl, view, zoom=1.0, dist=700)
+        pl.render()
+        labs = [(n, G.EL[n][0] + G.EL[n][1] * 3, {"size": 19, "dy": -36}) for n in G.NAMES19 if G.facing(pl, G.EL[n][0], G.EL[n][1], 0.1)]
+        f = f"banana-{side}.png"
+        G.save_with_labels(pl, f, labs)
+        parts.append(Image.open(os.path.join(G.OUT, f)))
+    h = max(p.height for p in parts)
+    wmax = max(p.width for p in parts)
+    fig = plt.figure(figsize=(12, 6 * h / wmax / 0.91), dpi=200)
+    for k, (p, cap) in enumerate(zip(parts, ("Left side", "Right side"))):
+        ax = fig.add_axes([0.5 * k, 0.09, 0.5, 0.91]); ax.imshow(p); ax.axis("off")
+        fig.text(0.25 + 0.5 * k, 0.04, cap, ha="center", va="center", fontsize=17, color="#595959", style="italic")
+    fig.savefig(os.path.join(G.OUT, fname), facecolor="white"); plt.close(fig)
+    for k in ("left", "right"):
+        os.remove(os.path.join(G.OUT, f"banana-{k}.png"))
+    G.trim(os.path.join(G.OUT, fname), 20)
+    print("wrote", fname)
 
 
 def hero():
-    G.glass_head("glass-head-hero.png", view="front-left", zoom=1.0, label_set=["Fp1", "F7", "F3", "Fz", "C3", "Cz", "T7", "P7"])
+    G.glass_head("glass-head-hero.png", view="front-left", zoom=1.0, label_set=["Fp1", "F7", "F3", "Fz", "C3", "Cz", "T7"])
 
 
 def glass_left():
@@ -245,5 +317,5 @@ import os
 if __name__ == "__main__":
     G.setup()
     maps()
-    head_1020_side(); head_banana_3d(); hero(); glass_left(); patches(); acns_heads()
+    head_1020_side(); head_banana_3d(); hero(); glass_left(); patches()
     D.shrink()  # the page builders above rewrote the EEG pages at full color depth

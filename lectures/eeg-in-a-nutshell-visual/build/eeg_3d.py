@@ -140,9 +140,13 @@ VIEWS = {  # direction from the head center to the camera, and the screen-up vec
 }
 
 
-def plotter(size=(1600, 1400)):
+def plotter(size=(1600, 1400), flat=False):
     pl = pv.Plotter(off_screen=True, window_size=size, lighting="none")
     pl.set_background("white")
+    if flat:  # even light from the viewer: no side of the head looks darker than another (maps seen from above)
+        for pos, inten in (((0, 0, 1), 0.72), ((-0.5, 0.5, 1), 0.2), ((0.5, -0.5, 1), 0.2)):
+            pl.add_light(pv.Light(position=pos, focal_point=(0, 0, 0), intensity=inten, light_type="camera light"))
+        return pl
     # soft three-point light that moves with the camera: warm key from upper left, cool fill from the right, rim from behind
     for pos, col, inten in (((-1.0, 1.1, 1.2), (1.0, 0.97, 0.92), 0.75), ((1.2, 0.2, 0.8), (0.9, 0.93, 1.0), 0.4),
                             ((0.0, 0.8, -1.0), (1, 1, 1), 0.3), ((0, 0, 1), (1, 1, 1), 0.22), ((0, -1.0, 0.9), (1, 1, 1), 0.22)):
@@ -214,7 +218,7 @@ def save_with_labels(pl, fname, labels=(), crop=True, pad=30, extra=None, fs=30)
         o = o or {}
         ax.text(x + o.get("dx", 0), y + o.get("dy", 0), text, ha=o.get("ha", "center"), va=o.get("va", "center"),
                 fontsize=o.get("size", fs) * 1.5, color=o.get("color", "#1A1A1A"), fontweight=o.get("weight", "bold"),
-                zorder=5, path_effects=[pe.withStroke(linewidth=6, foreground="white")])
+                zorder=5, path_effects=[pe.withStroke(linewidth=3.5, foreground="white")])
     if extra_s is not None:
         extra_s(ax)
     path = os.path.join(OUT, fname)
@@ -246,7 +250,7 @@ def scalp_values(el_values, sharp=1.0):
     Q = layout2d(HEAD.points)
     v = rbf(Q)
     r = np.hypot(Q[:, 0], Q[:, 1])
-    fade = np.clip((1.32 - r) / 0.3, 0, 1)  # fades out below the electrode ring
+    fade = np.clip((1.26 - r) / 0.2, 0, 1)  # fades out just past the electrode ring, so no map paints the face or neck
     return v, fade
 
 
@@ -261,7 +265,7 @@ def colorize(t, fade, cat):
 
 
 def head_map(fname, el_values, cat, view="top", label_names=(), peak_label=None, size=(1500, 1400), zoom=1.15,
-             iso=(0.35, 0.6, 0.85), gamma=1.0, show_all=True):
+             iso=(0.35, 0.6, 0.85), gamma=1.0, show_all=True, orient=None):
     """Scalp map colored by the category color where the values are largest (values >= 0, 1 = peak)."""
     setup()
     v, fade = scalp_values(el_values)
@@ -272,8 +276,10 @@ def head_map(fname, el_values, cat, view="top", label_names=(), peak_label=None,
     head = HEAD.copy()
     head.point_data["rgb"] = colorize(t, fade, cat)
     head.point_data["t"] = t * fade
-    pl = plotter(size)
-    pl.add_mesh(head, scalars="rgb", rgb=True, smooth_shading=True, specular=0.12, specular_power=12, ambient=0.18, diffuse=0.85)
+    flat = view == "top"
+    pl = plotter(size, flat=flat)
+    pl.add_mesh(head, scalars="rgb", rgb=True, smooth_shading=True, specular=0.04, specular_power=10,
+                ambient=0.32 if flat else 0.3, diffuse=0.75 if flat else 0.8)
     try:
         lines = head.contour(isosurfaces=list(iso), scalars="t")
         if lines.n_points:
@@ -291,7 +297,17 @@ def head_map(fname, el_values, cat, view="top", label_names=(), peak_label=None,
         labs.append((n, p + nr * 4, {"dy": -26, "size": 22, "color": "#1A1A1A"}))
     pl.render()
     labs = [l for l in labs if facing(pl, EL[l[0]][0], EL[l[0]][1])]
+    labs += orientation(pl, view if orient is None else orient)
     save_with_labels(pl, fname, labs)
+
+
+def orientation(pl, view):
+    """Small grey 'Front', 'L' and 'R' cues around a top view (nose up, patient's left on the viewer's left)."""
+    if view != "top":
+        return []
+    g = {"size": 17, "color": "#7F7F7F", "weight": "normal"}
+    nas, a1, a2 = EL["NAS"][0], EL["A1"][0], EL["A2"][0]
+    return [("Front", nas, {**g, "dy": -46}), ("L", a1, {**g, "dx": -46}), ("R", a2, {**g, "dx": 46})]
 
 
 def glass_head(fname, view="front-left", labels=True, brain=True, size=(1800, 1500), zoom=1.1, label_set=None, wires=False):
@@ -305,10 +321,10 @@ def glass_head(fname, view="front-left", labels=True, brain=True, size=(1800, 15
             rgb = (gyrus[None] * (1 - t[:, None]) + sulcus[None] * t[:, None])
             m.point_data["rgb"] = (rgb * 255).astype(np.uint8)
             pl.add_mesh(m, scalars="rgb", rgb=True, smooth_shading=True, specular=0.25, specular_power=18, ambient=0.2)
-    pl.add_mesh(HEAD, color=SKIN_HEX, opacity=0.3 if brain else 1.0, smooth_shading=True, specular=0.35, specular_power=25,
-                ambient=0.15)
+    pl.add_mesh(HEAD, color=SKIN_HEX, opacity=0.55 if brain else 1.0, smooth_shading=True, specular=0.1, specular_power=20,
+                ambient=0.2)
     if brain:
-        pl.add_silhouette(HEAD, color="#B79A88", line_width=2.0)
+        pl.add_silhouette(HEAD, color="#8A7466", line_width=2.5)
     add_electrodes(pl, NAMES19)
     set_view(pl, view, zoom=zoom)
     labs = []

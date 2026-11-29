@@ -5,7 +5,10 @@
 set -e
 export NODE_PATH=$PWD/node_modules SKILL=${SKILL:-/mnt/skills/public/pptx}
 python3 eeg_draw.py && python3 eeg_more.py && python3 eeg_illus.py >/dev/null
-python3 eeg_maps.py && python3 eeg_visual.py
+python3 eeg_maps.py && python3 eeg_visual.py && python3 flatten.py >/dev/null
 node build.js "../EEG in a Nutshell (visual edition).pptx" - logo.png
 python3 fixppr.py "../EEG in a Nutshell (visual edition).pptx"
-cd .. && soffice --headless --convert-to pdf "EEG in a Nutshell (visual edition).pptx" >/dev/null && mv "EEG in a Nutshell (visual edition).pdf" EEG-visual-slides.pdf
+# Georgia: LibreOffice substitutes a wider serif unless Georgia (or the metric-compatible Gelasio, aliased to Georgia in
+# fontconfig) is installed. Figures go in at full resolution and JPEG quality 95 (lossless would make a 70 MB PDF).
+fc-match Georgia | grep -qiE "georgia|gelasio" || echo "warning: no Georgia or Gelasio; the PDF will use a substitute serif"
+cd .. && soffice --headless --convert-to 'pdf:impress_pdf_Export:{"Quality":{"type":"long","value":"95"},"ReduceImageResolution":{"type":"boolean","value":"false"}}' "EEG in a Nutshell (visual edition).pptx" >/dev/null && mv "EEG in a Nutshell (visual edition).pdf" EEG-visual-slides.pdf

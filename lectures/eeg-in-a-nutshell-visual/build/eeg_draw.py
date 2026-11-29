@@ -8,6 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+import matplotlib.patheffects as pe
 from matplotlib.patches import Circle, Polygon, FancyBboxPatch, Rectangle
 import os
 
@@ -102,6 +103,8 @@ def gauss(tt, mu, sd):
 
 # surface-negative waveforms (negative values = negative at the electrode; drawn up)
 spike = lambda tt: -(gauss(tt, 0.0, 0.012) * 1.0) + 0.25 * gauss(tt, 0.04, 0.02) - 0.45 * gauss(tt, 0.16, 0.06)
+# temporal spike for the 10 s page: about 70 ms, then a rounded after-going slow wave of about 250 ms
+spike_t = lambda tt: -gauss(tt, 0.0, 0.019) + 0.18 * gauss(tt, 0.05, 0.022) - 0.5 * gauss(tt, 0.2, 0.065)
 sharp = lambda tt: -gauss(tt, 0.0, 0.03) + 0.2 * gauss(tt, 0.08, 0.03) - 0.3 * gauss(tt, 0.22, 0.07)
 triphasic = lambda tt: -0.35 * gauss(tt, -0.035, 0.018) + 1.0 * gauss(tt, 0.03, 0.03) - 0.55 * gauss(tt, 0.17, 0.065)
 vertex = lambda tt: -gauss(tt, 0, 0.05) + 0.35 * gauss(tt, 0.13, 0.05)
@@ -113,14 +116,16 @@ CHAIN_NAMES = ["Left temporal", "Left parasagittal", "Midline", "Right parasagit
 
 
 def plot_page(pg, fname, channels=BANANA, w=10.5, h=5.75, ekg=False, gain=1.0, spacing=100, sec_lines=True,
-              scalebar=True, labels=True, xlim=None, lw=0.65, mark=None, highlight=None, hl=None, hl_name=None, extra=None, strip=None, label_fs=10):
+              scalebar=True, labels=True, xlim=None, lw=0.65, mark=None, highlight=None, hl=None, hl_name=None, extra=None, strip=None, label_fs=12.5):
     """hl: [(t0, t1, channel indices or "all", colour, name)]; names go in a strip above the page; writes a second copy, name-hl.png, with those marked."""
     PAGES[fname] = pg
+    if fname in WIDE and w == 10.5:
+        w = 12.6  # pages with nothing beside them on the slide get the full width
     chans = list(channels)
     rows = len(chans) + (1 if ekg else 0)
     fig = plt.figure(figsize=(w, h), dpi=200)
     chains = labels and channels is BANANA
-    lx = (0.115 if chains else 0.075) if labels else 0.01
+    lx = ((0.165 if chains else 0.09) * 10.5 / w) if labels else 0.01
     ax = fig.add_axes([lx, 0.06 if scalebar else 0.01, 0.985 - lx if labels else 0.98, 0.93 if scalebar else 0.98])
     # gaps between chains
     offs, y, k, gi = [], 0, 0, 0
@@ -146,11 +151,13 @@ def plot_page(pg, fname, channels=BANANA, w=10.5, h=5.75, ekg=False, gain=1.0, s
         ax.plot(t, offs[i] - sig * gain, color=col, lw=lw, solid_joinstyle="round")
         if labels:
             ax.text(-0.012, offs[i], f"{a}-{b}" if b else a, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=label_fs, color="black")
-    if ekg:
+    if ekg == "blank":
+        sigs.append(offs[-1] + 0 * t)
+    elif ekg:
         sigs.append(offs[-1] + pg.ekg * gain)
         ax.plot(t, offs[-1] + pg.ekg * gain, color="black", lw=lw)
         if labels:
-            ax.text(-0.012, offs[-1], "EKG", transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=10)
+            ax.text(-0.012, offs[-1], "EKG", transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=label_fs)
     if mark:
         for m in mark:
             m(ax, offs)
@@ -169,18 +176,19 @@ def plot_page(pg, fname, channels=BANANA, w=10.5, h=5.75, ekg=False, gain=1.0, s
         k = 0
         for gi, gsize in enumerate(GROUPS):
             top, bot = offs[k] + spacing * 0.35, offs[k + gsize - 1] - spacing * 0.35
-            xb = -0.062
+            xb = -0.08 * 10.5 / (w * (0.985 - lx))
             ax.plot([xb + 0.006, xb, xb, xb + 0.006], [top, top, bot, bot], transform=ax.get_yaxis_transform(), color="#A6A6A6", lw=0.9, clip_on=False)
             ax.text(xb - 0.008, (top + bot) / 2, CHAIN_NAMES[gi].replace(" ", "\n") if gsize > 2 else CHAIN_NAMES[gi], transform=ax.get_yaxis_transform(),
-                    ha="right", va="center", fontsize=8.5, color="#7F7F7F", linespacing=0.95, clip_on=False)
+                    ha="right", va="center", fontsize=11, color="#595959", linespacing=0.95, clip_on=False)
             k += gsize
     if scalebar and labels:
         ax.text(0.0, offs[-1] - spacing * 1.75, ("Longitudinal bipolar   " if channels is BANANA else "") + "LFF 1 Hz   HFF 70 Hz   Notch off   10 s page" if t[-1] > 9 else "",
-                ha="left", va="center", fontsize=9, color="#8C8C8C")
+                ha="left", va="center", fontsize=10.5, color="#7F7F7F")
     if not hl_name:
         fig.savefig(os.path.join(OUT, fname), dpi=200, facecolor="white")
     if hl or extra:
-        mark_findings(ax, t, offs, sigs, hl or [], spacing, lw)
+        firsts = np.cumsum([0] + list(sizes))[:-1] if hl else []
+        mark_findings(ax, t, offs, sigs, hl or [], spacing, lw, firsts)
         for f in extra or []:
             f(ax, t, offs, sigs, spacing)
         fig.savefig(os.path.join(OUT, hl_name or fname.replace(".png", "-hl.png")), dpi=200, facecolor="white")
@@ -188,16 +196,21 @@ def plot_page(pg, fname, channels=BANANA, w=10.5, h=5.75, ekg=False, gain=1.0, s
     print("wrote", fname, "+ -hl" if hl else "")
 
 
-def mark_findings(ax, t, offs, sigs, hl, spacing, lw):
+WIDE = {"art-ecg-q.png", "art-ecg.png", "art-percussion.png", "eeg-wicket.png", "eeg-burst-suppression.png"}
+
+
+def mark_findings(ax, t, offs, sigs, hl, spacing, lw, firsts=()):
     """Shade the finding and draw its traces in colour (for the answer slide only)."""
     for t0, t1, chs, col, *lab in hl:
-        if lab and lab[0]:
-            lx = lab[1] if len(lab) > 1 else (t0 + t1) / 2
-            ax.text(lx, offs[0] + spacing * 1.3, lab[0], ha="center", va="center", fontsize=15,
-                    fontweight="bold", color=col, zorder=4)
         chs = list(range(len(sigs))) if chs == "all" else list(chs)
         top = max(offs[i] for i in chs) + spacing * 0.62
         bot = min(offs[i] for i in chs) - spacing * 0.62
+        if lab and lab[0]:  # the name sits in the gap right above its own chain, next to its box
+            lx = lab[1] if len(lab) > 1 and lab[1] is not None else (t0 + t1) / 2
+            g = max([f for f in firsts if f <= min(chs)] or [0])
+            ly = max(top, offs[g] + spacing * 0.62) if min(chs) < len(offs) else top
+            ax.text(lx, ly + spacing * 0.1, lab[0], ha="center", va="bottom", fontsize=15, fontweight="bold", color=col, zorder=6,
+                    path_effects=[pe.withStroke(linewidth=4, foreground="white")])
         ax.add_patch(FancyBboxPatch((t0, bot), t1 - t0, top - bot, boxstyle="round,pad=0,rounding_size=0.08",
                                     mutation_aspect=spacing * 2.2, facecolor=col, alpha=0.11, edgecolor="none", zorder=0.5))
         ax.add_patch(FancyBboxPatch((t0, bot), t1 - t0, top - bot, boxstyle="round,pad=0,rounding_size=0.08",
@@ -241,10 +254,11 @@ def normal_awake(seed=2):
     # alpha with eyes closed (0 to 5.6 s), blocked after eye opening
     a = np.ones(p.n); a[p.t > 5.6] = 0.12
     a = np.convolve(a, np.ones(40) / 40, mode="same")
+    env = 0.7 + 0.3 * np.sin(2 * np.pi * p.t / 1.7)  # one waxing and waning envelope for both sides: symmetric
+    alpha = band(p.r, p.n, 9.4, 10.6)
     for cx in (-0.32, 0.32):
         g = field((cx, -0.98), 0.36)
-        env = 0.7 + 0.3 * np.sin(2 * np.pi * p.t / 1.7 + cx * 3)
-        p.V += np.outer(g, 55 * a * env * band(p.r, p.n, 9.4, 10.6))
+        p.V += np.outer(g, 55 * a * env * (0.85 * alpha + 0.15 * band(p.r, p.n, 9.4, 10.6)))
     # eye opening: eyes come down, the positive cornea moves away from Fp1/Fp2, so Fp goes relatively negative (up); later a blink (down)
     p.add(5.5, lambda tt: 1 / (1 + np.exp(-tt / 0.05)) * np.exp(-np.clip(tt, 0, None) / 1.2), (0, 1.15), 0.32, -160)
     p.add(8.3, blink, (0, 1.15), 0.32, 130)
@@ -310,8 +324,8 @@ def art_ecg(seed=23):
     for i, n in enumerate(NAMES):  # field across the head, left and back more
         x, y = E[n]
         p.V[i] += (-48 * x - 20 * y) * ek
-    plot_page(p, "art-ecg-q.png", ekg=False, h=5.9, strip=True)  # question: no EKG channel
-    plot_page(p, "art-ecg.png", ekg=True, h=5.9, hl=[(b - 0.07, b + 0.07, "all", "#D9730D", "QRS") for b in beats])
+    plot_page(p, "art-ecg-q.png", ekg="blank", h=5.9, strip=True)  # question: the EKG row is kept empty, so nothing moves
+    plot_page(p, "art-ecg.png", ekg=True, h=5.9, hl=[(b - 0.07, b + 0.07, "all", "#D9730D", "Every box: a QRS" if k == 0 else "", b + 0.75 if k == 0 else None) for k, b in enumerate(beats)])
 
 
 def art_60hz_pop(seed=24):
@@ -344,11 +358,11 @@ def generalized_slowing(seed=32):
 def spike_left_temporal(seed=33):
     p = Page(seed=seed).background(alpha=11, beta=4, theta=4, delta=3)
     for t0 in (1.7, 5.25, 8.4):
-        p.add(t0, spike, (-0.86, 0.45), 0.33, 120)
+        p.add(t0, spike_t, (-0.86, 0.45), 0.33, 125)
     plot_page(p, "eeg-spike-left-temporal.png", hl=[(t0 - 0.15, t0 + 0.4, [0, 1, 2], "#C00000", "Spike") for t0 in (1.7, 5.25, 8.4)])
     # zoom: left temporal chain only, 2 s around the second spike
     q = Page(dur=2.0, seed=seed + 100).background(alpha=8, beta=3, theta=3, delta=2)
-    q.add(1.0, spike, (-0.86, 0.45), 0.33, 120)
+    q.add(1.0, spike_t, (-0.86, 0.45), 0.33, 125)
     plot_page(q, "chain-phase-reversal.png", channels=[("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")],
               w=8, h=4.4, spacing=170, lw=1.3, hl=[(0.9, 1.25, [0, 1], "#C00000", "Phase reversal at F7")])
 
@@ -452,6 +466,8 @@ def iic_strips():
                                 facecolor="#C00000", alpha=0.1, edgecolor="none", zorder=0))
     ax.add_patch(FancyBboxPatch((0.03, -250), 9.94, 500, boxstyle="round,pad=0,rounding_size=0.1", mutation_aspect=50,
                                 facecolor="none", edgecolor="#C00000", lw=1.5))
+    ax.text(9.9, 235, "Evolves, ends above 2.5 Hz", ha="right", va="top", fontsize=15, fontweight="bold", color="#C00000", zorder=5,
+            path_effects=[pe.withStroke(linewidth=4, foreground="white")])
     fig.savefig(os.path.join(OUT, "iic-strips-hl.png"), facecolor="white"); plt.close(fig)
     print("wrote iic-strips.png")
 

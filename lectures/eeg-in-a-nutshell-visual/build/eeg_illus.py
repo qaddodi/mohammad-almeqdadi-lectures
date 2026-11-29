@@ -49,8 +49,8 @@ def soft_shadow(ax, xy, r, z, dx=0.035, dy=-0.05, steps=14, a=0.018):
 HR = 1.14  # head radius in electrode units
 
 
-def head_base(fig, measure=False):
-    ax = fig.add_axes([0, 0, 1, 1]); ax.set_aspect("equal"); ax.axis("off")
+def head_base(fig, measure=False, names=True, rect=(0, 0, 1, 1)):
+    ax = fig.add_axes(list(rect)); ax.set_aspect("equal"); ax.axis("off")
     ax.set_xlim(-1.5, 1.5); ax.set_ylim(-1.42, 1.58)
     soft_shadow(ax, (0, 0), HR, 0, dx=0.04, dy=-0.06, steps=18, a=0.02)
     # ears
@@ -82,6 +82,8 @@ def head_base(fig, measure=False):
         p1 = p0 + L * d
         if np.hypot(*p1) < HR - 0.02:
             ax.plot([p0[0], p1[0]], [p0[1], p1[1]], color="#8C6A52", lw=0.55, alpha=r.uniform(0.12, 0.28), zorder=3.2, solid_capstyle="round")
+    if not names:
+        return ax
     ax.text(0, 1.39, "Nasion", ha="center", va="bottom", fontsize=13, color="#6B5444", style="italic")
     ax.text(0, -HR - 0.05, "Inion", ha="center", va="top", fontsize=13, color="#6B5444", style="italic")
     ax.text(-HR - 0.24, -0.38, "Left", ha="center", va="top", fontsize=13, color="#6B5444", style="italic")
@@ -477,9 +479,8 @@ def chain_profile():
     xs = np.arange(5) * S
     xx = np.linspace(0, 4 * S, 400)
     prof = np.interp(xx, xs, -v) / 100 * 2.2
-    poly = Polygon(np.c_[np.r_[xx, xx[::-1]], np.r_[0.35 + prof, np.full_like(xx, 0.35)]], closed=True, facecolor="none", edgecolor="#1F4E79", lw=2.2, zorder=3)
+    poly = Polygon(np.c_[np.r_[xx, xx[::-1]], np.r_[0.35 + prof, np.full_like(xx, 0.35)]], closed=True, facecolor="#D2DCE8", edgecolor="#1F4E79", lw=2.2, zorder=3)
     ax.add_patch(poly)
-    grad(ax, poly, (-0.6, 4 * S + 0.6, 0.35, 2.6), lambda X, Y: (Y - 0.35) / 2.2, ["#E3EDF6", "#7FA8CF", "#1F4E79"], 2)
     for x, n, val in zip(xs, names, v):
         electrode(ax, x, 0.0, n, r=0.34, fs=15)
         ax.text(x + (0.2 if n not in ("F7", "Fp1") else 0), 0.75 - val / 100 * 2.2, f"{val} µV", ha="left" if n not in ("F7", "Fp1") else "center", va="bottom",
@@ -492,16 +493,104 @@ def chain_profile():
         y0 = -3.1
         h = -d / 100 * 1.6
         col = "#C00000" if i < 2 else "#7F7F7F"
-        if abs(h) > 0.15:
-            ax.add_patch(FancyArrowPatch((cx, y0), (cx, y0 + h), arrowstyle="-|>", mutation_scale=26, lw=3.6, color=col, zorder=4))
-        else:
-            ax.add_patch(Circle((cx, y0), 0.07, color=col))
-        ax.text(cx, -4.75, f"{names[i]}-{names[i + 1]}", ha="center", va="center", fontsize=18, fontweight="bold")
-        ax.text(cx, -5.3, f"{v[i]} − ({v[i + 1]}) = {d:+d}", ha="center", va="center", fontsize=14, color="#595959")
+        # the channel itself: a short trace with the spike drawn the way the EEG draws it (positive down)
+        tx = np.linspace(cx - 1.0, cx + 1.0, 300)
+        sh = np.exp(-((tx - cx) / 0.09) ** 2) - 0.25 * np.exp(-((tx - cx - 0.35) / 0.2) ** 2)
+        ax.plot(tx, y0 + h * sh, color=col, lw=3.0, solid_capstyle="round", zorder=4)
+        ax.text(cx, -4.75, f"{names[i]}-{names[i + 1]}", ha="center", va="center", fontsize=19, fontweight="bold")
+        ax.text(cx, -5.35, f"{v[i]} − ({v[i + 1]}) = {d:+d}", ha="center", va="center", fontsize=17, color="#404040")
     ax.text(1.0 * S, -1.75, "Fp1-F7 down, F7-T7 up: they point at F7", ha="center", va="center", fontsize=18, fontweight="bold", color="#C00000")
-    ax.set_xlim(-0.8, 4 * S + 0.8); ax.set_ylim(-5.7, 4.1)
+    ax.set_xlim(-0.8, 4 * S + 0.8); ax.set_ylim(-5.8, 4.1)
     fig.savefig(os.path.join(OUT, "chain-profile.png"), facecolor="white", bbox_inches="tight", pad_inches=0.1); plt.close(fig)
     print("wrote chain-profile.png")
 
+def flat_map(fname, values, color, label_names=(), caption_front=True):
+    """Scalp map seen from above on the same flat head as the montage diagram (nose up, left on the left):
+    the field interpolated between the 19 electrodes, color only inside the head, strongest color at the peak."""
+    from scipy.interpolate import RBFInterpolator
+    names = list(E)
+    P = np.array([E[n] for n in names]); v = np.array([values[n] for n in names], float)
+    v = v / (v.max() + 1e-12)
+    fig = plt.figure(figsize=(6, 6.2), dpi=220)
+    ax = head_base(fig, names=False, rect=(0, 0, 1, 0.97))
+    X, Y = np.meshgrid(np.linspace(-HR, HR, 500), np.linspace(-HR, HR, 500))
+    rbf = RBFInterpolator(P, v, kernel="thin_plate_spline", smoothing=0.002)
+    Zraw = np.clip(rbf(np.c_[X.ravel(), Y.ravel()]).reshape(X.shape), 0, 1)
+    Z = Zraw * np.clip((1.2 - np.hypot(X, Y)) / 0.12, 0, 1)  # fades out just past the electrode ring
+    rgba = np.zeros(X.shape + (4,)); rgba[..., :3] = matplotlib.colors.to_rgb(color); rgba[..., 3] = 0.78 * np.clip(Z, 0, 1) ** 1.2
+    head = Circle((0, 0), HR - 0.01, facecolor="none", edgecolor="none", zorder=4.6); ax.add_patch(head)
+    im = ax.imshow(rgba, extent=(-HR, HR, -HR, HR), origin="lower", zorder=4.5, interpolation="bilinear"); im.set_clip_path(head)
+    cs = ax.contour(X, Y, np.where(np.hypot(X, Y) < 1.1, Zraw, np.nan), levels=[0.35, 0.6, 0.85], colors=[color], linewidths=1.2, alpha=0.55, zorder=4.7)
+    for c in cs.collections if hasattr(cs, "collections") else [cs]:
+        c.set_clip_path(head)
+    for n, (ex, ey) in E.items():
+        ax.add_patch(Circle((ex, ey), 0.05, facecolor="#3A2C22", edgecolor="none", zorder=7))
+    for n in label_names:
+        ex, ey = E[n]
+        ax.text(ex, ey + 0.1, n, ha="center", va="bottom", fontsize=19, fontweight="bold", color="#1A1A1A", zorder=8,
+                path_effects=[pe.withStroke(linewidth=3, foreground="white")])
+    ax.text(0, 1.38, "Front", ha="center", va="bottom", fontsize=14, color="#6B5444", style="italic")
+    ax.text(-HR - 0.22, -0.34, "L", ha="center", va="top", fontsize=14, color="#6B5444", style="italic")
+    ax.text(HR + 0.22, -0.34, "R", ha="center", va="top", fontsize=14, color="#6B5444", style="italic")
+    fig.savefig(os.path.join(OUT, fname), facecolor="white"); plt.close(fig)
+    print("wrote", fname)
+
+
+def acns_where():
+    """The five ACNS 'where' terms on flat heads (nose up, as on the montage diagram), each with a short strip
+    underneath that shows the timing: G in step on both sides, BI and UI each focus on its own schedule."""
+    RED = "#C00000"
+    pats = [
+        ("G", "Generalized", [("all",)], [("Left", [0.4, 1.4, 2.4, 3.4], 1.0), ("Right", [0.4, 1.4, 2.4, 3.4], 1.0)]),
+        ("L", "Lateralized", [("left",)], [("Left", [0.4, 1.4, 2.4, 3.4], 1.0), ("Right", [0.4, 1.4, 2.4, 3.4], 0.25)]),
+        ("BI", "Bilateral independent", [(-0.62, 0.1, 0.36), (0.62, -0.15, 0.36)], [("Left", [0.3, 1.5, 2.7], 1.0), ("Right", [0.85, 2.2, 3.5], 1.0)]),
+        ("UI", "Unilateral independent", [(-0.55, 0.5, 0.3), (-0.55, -0.5, 0.3)], [("Left front", [0.3, 1.5, 2.7], 1.0), ("Left back", [0.85, 2.2, 3.5], 1.0)]),
+        ("Mf", "Multifocal", [(-0.55, 0.5, 0.27), (0.58, 0.42, 0.27), (0.45, -0.58, 0.27)],
+         [("Left front", [0.3, 1.9], 1.0), ("Right front", [1.0, 2.9], 1.0), ("Right back", [0.6, 2.4, 3.4], 1.0)]),
+    ]
+    fig = plt.figure(figsize=(13, 5.0), dpi=200)
+    r = np.random.default_rng(4)
+    t = np.linspace(0, 4, 1600)
+    for k, (code, name, spots, rows) in enumerate(pats):
+        x0 = 0.2 * k
+        ax = head_base(fig, names=False, rect=(x0 + 0.015, 0.36, 0.17, 0.6))
+        head = Circle((0, 0), HR - 0.01, facecolor="none", edgecolor="none", zorder=4.6)
+        ax.add_patch(head)
+        X, Y = np.meshgrid(np.linspace(-HR, HR, 400), np.linspace(-HR, HR, 400))
+        A = np.zeros_like(X)
+        for sp in spots:
+            if sp[0] == "all":
+                A = np.maximum(A, 1.0)
+            elif sp[0] == "left":
+                A = np.maximum(A, np.clip((-X + 0.05) / 0.12, 0, 1))
+            else:
+                cx, cy, rr = sp
+                A = np.maximum(A, np.clip((rr - np.hypot(X - cx, Y - cy)) / 0.1 + 0.5, 0, 1))
+        rgba = np.zeros(X.shape + (4,)); rgba[..., :3] = matplotlib.colors.to_rgb(RED); rgba[..., 3] = 0.62 * A
+        im = ax.imshow(rgba, extent=(-HR, HR, -HR, HR), origin="lower", zorder=4.5, interpolation="bilinear")
+        im.set_clip_path(head)
+        for (ex, ey) in E.values():
+            ax.add_patch(Circle((ex, ey), 0.045, facecolor="#5A4636", edgecolor="none", zorder=7))
+        ax.text(0, 1.38, "Front", ha="center", va="bottom", fontsize=11, color="#6B5444", style="italic")
+        ax.text(-HR - 0.2, -0.32, "L", ha="center", va="top", fontsize=11, color="#6B5444", style="italic")
+        ax.text(HR + 0.2, -0.32, "R", ha="center", va="top", fontsize=11, color="#6B5444", style="italic")
+        fig.text(x0 + 0.1, 0.33, code, ha="center", va="center", fontsize=24, fontweight="bold")
+        fig.text(x0 + 0.1, 0.265, name, ha="center", va="center", fontsize=14, color="#404040")
+        sa = fig.add_axes([x0 + 0.055, 0.01, 0.135, 0.21]); sa.axis("off")
+        for s0 in range(5):
+            sa.axvline(s0, color="#E3E3E3", lw=0.7, zorder=0)
+        for j, (lab, times, amp) in enumerate(rows):
+            y0 = -j * 1.0
+            y = 0.22 * np.convolve(r.standard_normal(len(t)), np.ones(31) / 31, mode="same")
+            for tt in times:
+                y += amp * (-0.62 * np.exp(-((t - tt) / 0.03) ** 2) + 0.22 * np.exp(-((t - tt - 0.14) / 0.08) ** 2))
+            sa.plot(t, y0 - y, color=RED if amp > 0.5 else "#7F7F7F", lw=1.2)
+            n = len(rows)
+            fig.text(x0 + 0.052, 0.01 + 0.21 * (-j + n - 0.35) / (n + 0.25), lab, ha="right", va="center", fontsize=10, color="#595959")
+        sa.set_xlim(0, 4); sa.set_ylim(-len(rows) + 0.35, 0.6)
+    fig.savefig(os.path.join(OUT, "where-acns.png"), facecolor="white"); plt.close(fig)
+    print("wrote where-acns.png")
+
+
 if __name__ == "__main__":
-    head_1020(); head_banana(); dipole(); caton(); head_f7(); cortex_patch(); chain_profile()
+    head_1020(); head_banana(); dipole(); caton(); head_f7(); cortex_patch(); chain_profile(); acns_where()

@@ -62,7 +62,7 @@ def spectrogram_howto():
     x = 30 * band(r, n, 1, 4) + 22 * band(r, n, 4, 8) + 14 * band(r, n, 8.5, 11) + 6 * band(r, n, 1, 30) + 3 * band(r, n, 12, 25)
     fig = plt.figure(figsize=(13, 4.4), dpi=200)
     # 1: raw
-    a1 = fig.add_axes([0.01, 0.3, 0.25, 0.5]); a1.axis("off")
+    a1 = fig.add_axes([0.01, 0.15, 0.25, 0.7]); a1.axis("off")
     for s in range(16):
         a1.axvline(s, color="#D9D9D9", lw=0.5)
     a1.plot(t, -x, color="black", lw=0.8); a1.set_xlim(0, 4)
@@ -71,36 +71,40 @@ def spectrogram_howto():
     P = np.zeros_like(f)
     for k in range(0, n - 4 * FS, 2 * FS):
         P += np.abs(np.fft.rfft(x[k:k + 4 * FS] * np.hanning(4 * FS))) ** 2
-    keep = (f >= 0.5) & (f <= 20)
+    keep = (f >= 1.0) & (f <= 20)
     f, P = f[keep], np.convolve(P[keep], np.ones(5) / 5, mode="same")
     P = P / P.max()
-    a2 = fig.add_axes([0.33, 0.3, 0.2, 0.5])
+    a2 = fig.add_axes([0.33, 0.22, 0.2, 0.63])
     a2.fill_between(f, P, color="#9DB4CA"); a2.plot(f, P, color="#1F4E79", lw=1.6)
     a2.set_xlim(0, 20); a2.set_ylim(0, 1.08); a2.set_yticks([]); a2.set_xticks([0, 5, 10, 15, 20]); a2.tick_params(labelsize=11)
     a2.set_xlabel("Hz", fontsize=12)
     for sp in ("top", "right", "left"):
         a2.spines[sp].set_visible(False)
     # 3: one column
-    a3 = fig.add_axes([0.6, 0.15, 0.025, 0.7])
-    fig.text(0.615, 0.06, "Color = power", ha="center", va="center", fontsize=12, color="#595959", style="italic")
-    a3.imshow(np.log10(P + 0.02)[:, None], aspect="auto", origin="lower", cmap=cm, extent=[0, 1, 0.5, 20]); a3.set_xticks([])
-    a3.set_yticks([0, 5, 10, 15, 20]); a3.tick_params(labelsize=11, labelleft=False, labelright=True, left=False, right=True); a3.yaxis.set_label_position("right"); a3.set_ylabel("Hz", fontsize=12)
+    a3 = fig.add_axes([0.635, 0.15, 0.025, 0.7])
+    fig.text(0.648, 0.06, "Color = power", ha="center", va="center", fontsize=12, color="#595959", style="italic")
+    a3.imshow(np.log10(P + 0.02)[:, None], aspect="auto", origin="lower", cmap=cm, extent=[0, 1, 1, 20]); a3.set_xticks([])
+    a3.set_ylim(1, 20); a3.set_yticks([5, 10, 15, 20]); a3.tick_params(labelsize=11); a3.set_ylabel("Hz", fontsize=12, labelpad=2)
+    for sp in a3.spines.values():
+        sp.set_visible(False)
     # 4: many columns
     cols = []
     for j in range(120):
         drift = 1 + 0.25 * np.sin(j / 9)
         cols.append(np.log10(P * drift * np.exp(0.15 * r.standard_normal(len(P))) + 0.02))
     a4 = fig.add_axes([0.71, 0.15, 0.28, 0.7])
-    a4.imshow(np.array(cols).T, aspect="auto", origin="lower", cmap=cm, extent=[0, 1, 0.5, 20]); a4.set_xticks([]); a4.set_yticks([])
-    a3.add_patch(plt.Rectangle((0, 0.5), 1, 19.5, fill=False, ec="white", lw=1.5))
-    caps = [(0.135, "A few seconds of EEG"), (0.43, "How much of each frequency"), (0.615, "One column"), (0.85, "Column after column: hours")]
+    a4.imshow(np.array(cols).T, aspect="auto", origin="lower", cmap=cm, extent=[0, 1, 1, 20]); a4.set_xticks([]); a4.set_yticks([])
+    a4.set_ylim(1, 20)
+    for sp in a4.spines.values():
+        sp.set_visible(False)
+    caps = [(0.135, "A few seconds of EEG"), (0.43, "How much of each frequency"), (0.648, "One column"), (0.85, "Column after column: hours")]
     for xx, c in caps:
         fig.text(xx, 0.95, c, ha="center", va="top", fontsize=15, fontweight="bold")
-    for x0, x1 in ((0.265, 0.325), (0.54, 0.592), (0.674, 0.706)):
+    for x0, x1 in ((0.265, 0.325), (0.54, 0.583), (0.67, 0.705)):
         fig.add_artist(FancyArrowPatch((x0, 0.52), (x1, 0.52), transform=fig.transFigure, arrowstyle="-|>", mutation_scale=22, color="#595959", lw=2))
     fig.savefig(os.path.join(OUT, "spectrogram-howto.png"), facecolor="white"); plt.close(fig)
     print("wrote spectrogram-howto.png")
 
 
 if __name__ == "__main__":
-    cortex_patch_3d(); bands_colored(); spectrogram_howto()
+    cortex_patch_3d(); spectrogram_howto()

@@ -268,6 +268,7 @@ const IMG = path.join(__dirname, "img");
 // Every question gets two slides: blank first, then the answer
 const ans = (step, v) => (step === 1 ? { hidden: v } : v);
 function twoStep(fn) { fn(1); cont(); return fn(2); }
+function threeStep(fn) { fn(1); cont(); fn(2); cont(); return fn(3); }
 
 // Picture at its own aspect ratio, fitted in a box and centered in it
 function pngSize(f) {
@@ -285,8 +286,9 @@ function pic(s, file, x, y, maxW, maxH, alt, o = {}) {
   let w = maxW, h = (maxW * ph) / pw;
   if (h > maxH) { h = maxH; w = (maxH * pw) / ph; }
   const px = o.left ? x : x + (maxW - w) / 2;
-  s.addImage({ path: f, x: px, y, w, h, altText: alt });
-  return { x: px, y, w, h };
+  const py = o.middle ? y + (maxH - h) / 2 : y;
+  s.addImage({ path: f, x: px, y: py, w, h, altText: alt });
+  return { x: px, y: py, w, h };
 }
 // Screenshot from a paper, placed as it is
 function shot(s, file, x, y, maxW, maxH, alt) {
@@ -390,7 +392,8 @@ function vbars(s, items, o) {
     const bh = (h * it.v) / max;
     if (it.show !== false) {
       s.addShape(pres.shapes.RECTANGLE, { x: cx - bw / 2, y: y + h - bh, w: bw, h: bh, fill: { color: it.color || NAVY }, line: { color: it.color || NAVY, width: 0.5 } });
-      s.addText(it.text || `${it.v}%`, { x: cx - slot / 2, y: y + h - bh - 0.5, w: slot, h: 0.45, fontFace: "Calibri", fontSize: 22, bold: true, align: "center", valign: "bottom", color: it.red ? RED : "000000", isTextBox: true, margin: 0 });
+      if (o.inside) s.addText(it.text || `${it.v}%`, { x: cx - slot / 2, y: y + h - bh + 0.04, w: slot, h: 0.42, fontFace: "Calibri", fontSize: 20, bold: true, align: "center", valign: "top", color: "FFFFFF", isTextBox: true, margin: 0 });
+      else s.addText(it.text || `${it.v}%`, { x: cx - slot / 2, y: y + h - bh - 0.5, w: slot, h: 0.45, fontFace: "Calibri", fontSize: 22, bold: true, align: "center", valign: "bottom", color: it.red ? RED : "000000", isTextBox: true, margin: 0 });
     }
     s.addText(it.label, { x: cx - slot / 2 + 0.05, y: y + h + 0.08, w: slot - 0.1, h: 0.8, fontFace: "Calibri", fontSize: 18, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
   });
@@ -539,11 +542,11 @@ const MAPSRC = " Scalp map: the same simulated signal on the FreeSurfer fsaverag
 // Reading aid on the question step, scalp map of the finding on the answer step (right column)
 function sideHead(s, step, map, cap, alt) {
   if (step === 1) {
-    const r = pic(s, "head-banana.png", 9.85, 1.45, 3.1, 3.45, "Reference diagram: the double banana montage");
-    TL(s, "The montage", 9.6, r.y + r.h + 0.05, 3.6, 0.4, { size: 14, i: true, color: GREY, align: "center" });
+    const r = pic(s, "head-banana.png", 9.75, 1.25, 3.35, 3.8, "Reference diagram: the double banana montage");
+    TL(s, "The montage", 9.6, r.y + r.h + 0.05, 3.6, 0.4, { size: 15, i: true, color: GREY, align: "center" });
   } else {
-    const r = pic(s, map, 9.7, 1.2, 3.35, 3.95, alt || "3D head colored where the finding is largest");
-    TL(s, cap, 9.55, r.y + r.h + 0.05, 3.65, 0.75, { size: 14, i: true, color: GREY, align: "center" });
+    const r = pic(s, map, 9.6, 1.1, 3.6, 4.25, alt || "3D head colored where the finding is largest");
+    TL(s, cap, 9.5, r.y + r.h + 0.04, 3.75, 0.75, { size: 15, i: true, color: GREY, align: "center" });
   }
 }
 function eegQ(title, file, qText, aText, notes, source, o = {}) {
@@ -554,7 +557,7 @@ function eegQ(title, file, qText, aText, notes, source, o = {}) {
       sideHead(s, step, o.map, o.mapCap, o.mapAlt);
     } else pic(s, step === 2 ? (o.file2 || hlFile(file)) : (o.file1 || file), 0.6, 1.15, W - 1.2, o.h || 4.95, o.alt || "EEG page");
     q(s, step === 1 ? qText : aText, o.qy || 6.2, { hl: step === 2, size: o.size || (step === 2 && aText.length > 70 ? 19 : 22) });
-    src(s, (source || DRAWN) + (o.map && step === 2 ? MAPSRC : ""));
+    src(s, (source || DRAWN) + (o.map && step === 2 && !o.noMapSrc ? MAPSRC : ""));
     s.addNotes(Array.isArray(notes) ? notes[step - 1] : notes);
     return s;
   });
@@ -680,7 +683,7 @@ patientPage("A little history", "1875 to now", "divider-history.jpg", "a stack o
   const s = slide("Liverpool, 1875");
   const pr = pic(s, "caton-portrait.jpg", 0.45, 1.25, 2.6, 3.75, "Portrait photograph of Richard Caton");
   CAP(s, "Richard Caton (1842 to 1926)", pr.x - 0.4, pr.y + pr.h + 0.05, pr.w + 0.8);
-  const b = pic(s, "caton-1875-bench.jpg", 3.3, 1.1, 9.9, 4.55, "Watercolor of a Victorian lab bench: a reflecting galvanometer under a glass bell jar, an oil lamp whose beam hits the galvanometer mirror, and a bright spot of light on a long scale on the wall");
+  const b = pic(s, "caton-1875-bench-w.jpg", 3.3, 1.1, 9.9, 4.55, "Watercolor of a Victorian lab bench: a reflecting galvanometer under a glass bell jar, an oil lamp whose beam hits the galvanometer mirror, and a bright spot of light on a long scale on the wall");
   // labels on the pale paper above and below the picture, each with a thin line to its object
   const lab = (t, lx, ly, fx, fy, w = 2.3) => {
     const X = b.x + b.w * fx, Y = b.y + b.h * fy, LX = b.x + b.w * lx, LY = b.y + b.h * ly, above = LY < Y;
@@ -728,7 +731,7 @@ twoStep((step) => {
     { y: "1934", t: "Adrian and Matthews, Cambridge, confirm the 'Berger rhythm' over the occipital lobes", img: "alpha-strip.png", alt: "Drawn alpha rhythm that stops when the eyes open" },
     { y: "1935", t: "Gibbs, Davis and Lennox, Boston: the EEG in epilepsy", img: "gibbs-1935-title.png", alt: "Title block of Gibbs, Davis and Lennox 1935" },
     { y: "1958", t: "Jasper: the 10-20 electrode system", img: "head-1020.png", alt: "Head with the 10-20 electrode positions" },
-    { y: "1990s", t: "Paper and ink pens give way to digital EEG and video", img: "inkwriter-1935.jpg", alt: "Watercolor of an early ink-writing EEG recorder: brass pen arms on a strip of paper, a valve amplifier beside it" },
+    { y: "1990s", t: "Paper and ink pens give way to digital EEG and video", img: "inkwriter-1935-w.jpg", alt: "Watercolor of an early ink-writing EEG recorder: brass pen arms on a strip of paper, a valve amplifier beside it" },
   ];
   const x0 = 0.6, step = (W - 1.2) / items.length, ly = 1.95;
   s.addShape(pres.shapes.LINE, { x: x0, y: ly, w: W - 1.2, h: 0, line: { color: "595959", width: 2 } });
@@ -736,7 +739,7 @@ twoStep((step) => {
     const cx = x0 + step * (i + 0.5);
     s.addShape(pres.shapes.OVAL, { x: cx - 0.09, y: ly - 0.09, w: 0.18, h: 0.18, fill: { color: NAVY }, line: { color: NAVY, width: 1 } });
     s.addText(it.y, { x: cx - step / 2, y: 1.2, w: step, h: 0.6, fontFace: "Georgia", fontSize: 26, bold: true, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
-    pic(s, it.img, cx - step / 2 + 0.1, 2.2, step - 0.2, 2.75, it.alt);
+    pic(s, it.img, cx - step / 2 + 0.15, 2.25, step - 0.3, 2.7, it.alt, { middle: true });
     s.addText(it.t, { x: cx - step / 2 + 0.1, y: 5.15, w: step - 0.2, h: 1.6, fontFace: "Georgia", fontSize: 17, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
   });
   src(s, "Adrian ED, Matthews BHC. Brain 1934;57:355-85 (rhythm redrawn). Gibbs FA, Davis H, Lennox WG. Arch Neurol Psychiatry 1935;34:1133-48. Jasper HH. Electroencephalogr Clin Neurophysiol 1958;10:371-5.");
@@ -749,12 +752,18 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
   "The basics a neurologist takes for granted.");
 {
   const s = slide("Under one electrode");
-  const a = pic(s, "glass-head-left.png", 0.3, 1.3, 3.7, 4.7, "Translucent 3D head from the left with the brain inside and the electrodes on the scalp, C3 labeled");
-  const b = pic(s, "brain-under-c3.png", 4.55, 1.6, 4.3, 4.1, "3D left hemisphere with a teal patch of cortex on the central region, under C3");
-  const c = pic(s, "dipole.png", 9.35, 1.3, 3.75, 4.7, "Cross-section from the scalp down to the cortex with pyramidal neurons lined up perpendicular to the surface");
-  [[a, b], [b, c]].forEach(([l, r]) => arrow(s, l.x + l.w + 0.1, 3.65, r.x - 0.1, 3.65));
+  const a = pic(s, "glass-head-left.png", 0.3, 1.35, 3.8, 4.4, "Translucent 3D head from the left with the brain inside and the electrodes on the scalp, C3 labeled");
+  const b = pic(s, "brain-under-c3.png", 4.75, 1.35, 4.0, 4.4, "3D left hemisphere with a teal patch of cortex on the central region, under C3", { middle: true });
+  const c = pic(s, "dipole.png", 9.3, 1.35, 3.8, 4.4, "Cross-section from the scalp down to the cortex with pyramidal neurons lined up perpendicular to the surface");
+  // zoom lines: from C3 on the head to the brain panel, and from the teal patch to the cross-section
+  const zoom = (px, py, r) => [[r.x, r.y], [r.x, r.y + r.h]].forEach(([qx, qy]) => {
+    s.addShape(pres.shapes.LINE, { x: px, y: Math.min(py, qy), w: qx - px, h: Math.abs(qy - py) || 0.001, flipV: qy < py,
+      line: { color: "A6A6A6", width: 1, dashType: "dash" }, objectName: "Zoom" });
+  });
+  zoom(a.x + a.w * 0.54, a.y + a.h * 0.155, b);
+  zoom(b.x + b.w * 0.585, b.y + b.h * 0.33, c);
   [[a, "C3 on the scalp"], [b, "About 10 cm² of cortex under it"], [c, "The pyramidal neurons in that cortex"]].forEach(([r, t]) =>
-    TL(s, t, r.x - 0.2, 6.05, r.w + 0.4, 0.7, { size: 17, align: "center" }));
+    TL(s, t, r.x - 0.2, 5.95, r.w + 0.4, 0.7, { size: 17, align: "center" }));
   src(s, "Head and brain: FreeSurfer fsaverage template with MNE-Python standard 10-20 positions, rendered for this talk. Cross-section drawn for this talk.");
   s.addNotes("Zoom in on one electrode. Under C3 sit about 2 cm of scalp and skull, then CSF, then the cortex. What C3 records is the sum of a patch of cortex several square centimeters wide, and inside that patch, millions of pyramidal neurons lined up in parallel. Next slide: why those neurons and not the others.");
 }
@@ -784,7 +793,7 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
 }
 {
   const s = slide("The 10-20 system");
-  pic(s, "head-1020-side.png", 0.3, 1.1, 6.6, 5.75, "3D head seen from the left with the electrodes in place, the nasion-to-inion line over the top and the ear-to-vertex line through T7 and C3, marked 10% and 20%");
+  pic(s, "head-1020-side.png", 0.3, 1.1, 6.6, 5.75, "3D head seen from the front left: the nasion-to-inion line over the top marked 10, 20, 20, 20, 20 and 10% through Fpz, Fz, Cz, Pz and Oz, and the line from the preauricular point up through T7 and C3 to Cz marked 10, 20 and 20%");
   const t = pic(s, "tech-measuring-head.jpg", 7.1, 1.15, 5.9, 3.35, "Watercolor of a technologist's gloved hands measuring a head with a tape and marking it with a red wax pencil, cup electrodes on a towel beside");
   body(s, [
     "Measured with a tape, nasion to inion and ear to ear",
@@ -807,14 +816,14 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
 }
 {
   const s = slide("The montage");
-  pic(s, "head-banana-3d.png", 0.3, 1.15, 6.4, 5.7, "3D head from above and to the left with the left temporal, left parasagittal and midline chains drawn on the scalp as arrows from front to back");
+  pic(s, "head-banana-3d.png", 0.25, 1.2, 8.3, 5.6, "The 3D head from the left and from the right, side by side, with all five chains drawn on the scalp as arrows from front to back: temporal, parasagittal and midline on each side", { middle: true });
   body(s, [
     "Each channel is one electrode minus the next one: Fp1-F7, F7-T7…",
     "Five chains front to back: left temporal, left parasagittal, midline, right parasagittal, right temporal",
     "The 'double banana'",
     "By convention, negative is up",
     "Referential montages compare every electrode to one reference",
-  ], { x: 6.8, w: 6.1, y: 1.4, h: 5.4, size: 20, gap: 12 });
+  ], { x: 8.75, w: 4.3, y: 1.3, h: 5.5, size: 18, gap: 10 });
   src(s, "Acharya JN et al. ACNS guideline 3: a proposal for standard montages. J Clin Neurophysiol 2016;33:312-6. Head: FreeSurfer fsaverage.");
   s.addNotes("Negative up is a leftover from the first amplifiers and nobody changed it. In a bipolar channel you see the difference between two neighbors. If both see the same thing, the channel is flat. That's why a widespread pattern can look small in bipolar and big in referential, and why we localize by phase reversal, next slide.");
 }
@@ -837,20 +846,20 @@ twoStep((step) => {
 });
 {
   const s = slide("Why they point at each other");
-  pic(s, "chain-profile.png", 0.5, 1.15, 6.9, 5.8, "Profile of how negative each electrode in the left temporal chain is, peaking at F7, with an arrow for each bipolar channel");
+  pic(s, "chain-profile.png", 0.35, 1.1, 7.9, 5.85, "Profile of how negative each electrode in the left temporal chain is, peaking at F7, and under each pair the deflection that bipolar channel draws");
   body(s, [
     "Each channel shows the first electrode minus the second",
     "Fp1-F7: -35 minus -100 is positive, so it goes down",
     "F7-T7: -100 minus -40 is negative, so it goes up",
     "The electrode the two channels share is the most negative one",
-  ], { x: 7.8, w: 5.2, y: 1.5, h: 5.0, size: 19, gap: 14 });
+  ], { x: 8.5, w: 4.5, y: 1.5, h: 5.0, size: 19, gap: 14 });
   src(s, DRAWN);
   s.addNotes("The arithmetic behind the phase reversal. Negative is up by convention. The voltages are made up but the shape is the usual one: the field falls off with distance from the source. T7-P7 and P7-O1 still deflect a little because T7 is more negative than P7. If the biggest value were at Fp1 or O1, nothing would reverse; the end channel would just be the biggest.");
 }
 twoStep((step) => {
   const s = slide("Name the band");
-  const r = pic(s, step === 2 ? "bands-strips-hl.png" : "bands-strips.png", 1.6, 1.2, 8.0, step === 2 ? 4.3 : 5.2, "Four three-second single-channel strips of different frequencies, gray line every second");
-  if (step === 2) pic(s, "band-ruler.png", 1.6, 5.75, 8.0, 1.0, "Frequency ruler from 0 to 26 Hz: delta below 4, theta 4 to 7, alpha 8 to 13, beta above 13, each with a sample wave");
+  const r = pic(s, "bands-strips.png", 1.6, 1.15, 8.0, 4.45, "Four three-second single-channel strips of different frequencies, gray line every second", { left: true });
+  if (step === 2) pic(s, "band-ruler.png", 1.6, 5.7, 8.0, 1.3, "Frequency ruler from 0 to 26 Hz: delta below 4, theta 4 to 7, alpha 8 to 13, beta above 13, each with a sample wave and its name above");
   const names = [["Alpha", "8 to 13 Hz"], ["Delta", "<4 Hz"], ["Beta", ">13 Hz"], ["Theta", "4 to 7 Hz"]];
   names.forEach((nm, i) => {
     const y = r.y + (r.h / 4) * i;
@@ -866,24 +875,24 @@ eegQ("Healthy adult, awake", "eeg-normal-awake.png", "What happens halfway throu
   "Eyes open. The posterior rhythm attenuates with eye opening: it is reactive",
   ["Healthy adult, awake, eyes closed at the start.",
     "The posterior dominant rhythm sits over P and O, 8.5 to 13 Hz in adults, and it attenuates when the eyes open. The cornea is positive. When the eyes open they come down from under the lids, the cornea moves away from Fp1 and Fp2, and the Fp channels go up. The later down-going wave is a blink: the eyes roll up and the cornea comes close to Fp1 and Fp2. Reactivity matters. A posterior rhythm that is slow (<8 Hz) or doesn't react is abnormal, and in the ICU reactivity is one of the best signs we have."],
-  null, { map: "map-alpha.png", mapCap: "Alpha power with the eyes closed", mapAlt: "3D head from behind, teal over both occipital regions" });
+  null, { map: "map-alpha.png", mapCap: "Alpha power, eyes closed. Seen from above", mapAlt: "3D head seen from above, nose up, teal over both occipital regions" });
 eegQ("Drowsy, then asleep", "eeg-sleep-n2.png", "What are these?",
   "A vertex wave, spindles and a K-complex: stage N2 sleep",
   ["No alpha now. Point at the sharp wave around 1 second and the bursts after it.",
     "Vertex waves are sharp and negative over Cz; in young people they can look alarming and get called spikes. Spindles are 11 to 15 Hz bursts over the center of the head; a K-complex is a big slow biphasic wave, often with a spindle after it. Normal sleep on an ICU EEG is a good sign: the brain still cycles."],
-  null, { map: "map-vertex.png", mapCap: "The vertex wave, at Cz", mapAlt: "3D head from above, teal centered on Cz" });
+  null, { map: "map-vertex.png", mapCap: "The vertex wave, at Cz. Seen from above", mapAlt: "3D head seen from above, nose up, teal centered on Cz" });
 
 // artifacts
 eegQ("What is this?", "art-blink.png", "Brain or artifact?",
   "Eye blinks: Fp1 and Fp2 go positive, so the Fp channels deflect down",
   ["Four down-going waves, only in the channels that start at Fp1 or Fp2.",
     "The eye is a dipole: cornea positive, retina negative. Eyes roll up with a blink, the cornea comes closer to Fp1 and Fp2, and they go positive. No field behind F3 or F4, nothing on the other side of the head that a brain source would make. Frontal slow waves in the ICU are often eye movements: ask the tech to put electrodes below the eyes."],
-  null, { map: "map-blink.png", mapCap: "Fp1 and Fp2 go positive", mapAlt: "3D head from the front, orange over the forehead at Fp1 and Fp2" });
+  null, { map: "map-blink.png", mapCap: "Fp1 and Fp2 go positive. Seen from above", mapAlt: "3D head seen from above, nose up, orange over the front at Fp1 and Fp2" });
 eegQ("What is this?", "art-muscle.png", "Brain or artifact?",
   "Muscle: a jaw clench, then chewing. Temporal channels, too fast for the brain",
   ["Look at which channels and how fast.",
     "Temporalis and frontalis muscle. Very fast, spiky, in the temporal chains, with the brain rhythm still visible underneath in the parasagittal chains. Chewing makes rhythmic bursts. In the ICU, shivering, myoclonus and a patient grinding the teeth all do this, and they can hide or mimic a seizure."],
-  null, { map: "map-muscle.png", mapCap: "Fast muscle activity over both temples", mapAlt: "3D head from the front, orange over both temples" });
+  null, { map: "map-muscle.png", mapCap: "Fast muscle activity over both temples. Seen from above", mapAlt: "3D head seen from above, nose up, orange over both temporal regions at F7, T7, F8 and T8" });
 eegQ("What is this?", "art-ecg.png", "Brain or artifact?",
   "EKG artifact: every sharp wave lines up with a QRS",
   ["Small sharp waves, regularly spaced. Where would you look?",
@@ -931,7 +940,7 @@ eegQ("Slowing, page B", "eeg-generalized-slowing.png", "What does it tell you?",
   "Diffuse theta and delta, no posterior rhythm: encephalopathy (toxic, metabolic, drugs)",
   ["Compare the whole page with the healthy awake page.",
     "Generalized slowing tells you the brain is not working well, not why. The more delta and the less reactive, the worse the encephalopathy. It's the EEG of most of our inpatients with HE, sepsis or uremia."],
-  null, { map: "map-diffuse-slow.png", mapCap: "Slow activity over the whole head", mapAlt: "3D head from above, red everywhere" });
+  null, { map: "diffuse-spectra.png", mapCap: "Average of all channels against a normal page", mapAlt: "Two spectra: the normal page peaks at 10 Hz; page B has its power in theta and delta and no 10 Hz peak", noMapSrc: true });
 eegQ("Spike or not? Page A", "eeg-spike-left-temporal.png", "Would you call this epileptiform?",
   "Yes: left anterior temporal spikes, phase reversal at F7",
   ["A real spike stands out from the background, has an after-going slow wave and a field.",
@@ -943,10 +952,9 @@ eegQ("Spike or not? Page B", "eeg-wicket.png", "Would you call this epileptiform
     "Runs of arch-shaped 7 to 8 Hz waves over the temporal regions, sometimes one side, sometimes the other, with no after-going slow wave: wicket spikes. Other benign variants that get overcalled: small sharp spikes of sleep, 14 and 6 positive spikes, rhythmic midtemporal theta of drowsiness. Overreading normal variants is one of the common reasons people carry a wrong diagnosis of epilepsy."]);
 twoStep((step) => {
   const s = slide("A 9-year-old who stares");
-  if (step === 1) pic(s, "eeg-3hz-spike-wave.png", 0.6, 1.15, W - 1.2, 4.95, "EEG page");
-  else {
-    const a = pic(s, "eeg-3hz-spike-wave-hl.png", 0.4, 1.3, 7.2, 4.3, "EEG page with the spike-and-wave run marked");
-    const g = pic(s, "gibbs-1935-chart3.png", 7.85, 1.3, 5.1, 3.9, "Chart 3 from Gibbs, Davis and Lennox 1935: petit mal seizures in seven patients, 3 per second spike and wave");
+  pic(s, step === 1 ? "eeg-3hz-spike-wave.png" : "eeg-3hz-spike-wave-hl.png", 0.3, 1.2, 7.7, 4.8, step === 1 ? "EEG page" : "EEG page with the spike-and-wave run marked", { left: true });
+  if (step === 2) {
+    const g = pic(s, "gibbs-1935-chart3.png", 8.2, 1.3, 4.85, 3.9, "Chart 3 from Gibbs, Davis and Lennox 1935: petit mal seizures in seven patients, 3 per second spike and wave");
     CAP(s, "Gibbs, Davis and Lennox, Boston, 1935", g.x - 0.2, g.y + g.h + 0.08, g.w + 0.4);
   }
   q(s, step === 1 ? "What is this?" : "Generalized 3 Hz spike-and-wave: an absence seizure", 6.2, { hl: step === 2 });
@@ -955,16 +963,6 @@ twoStep((step) => {
     : "This is what Gibbs, Davis and Lennox recorded at Harvard and Boston City Hospital in 1935: the same 3 per second spike and wave in every one of their petit mal patients, starting and stopping abruptly. Hyperventilation brings it out. The fact that a seizure type had its own signature is what made the EEG a clinical test.");
   return s;
 });
-{
-  const s = slide("Where is it? The first part of the name");
-  pic(s, "acns-where.png", 0.4, 1.3, W - 0.8, 3.9, "Five 3D heads seen from above, red where the pattern is: the whole head (G), one side (L), one spot on each side (BI), two spots on one side (UI), and several spots (Mf)");
-  body(s, [
-    "BI: both sides, each on its own schedule",
-    "UI: two or more spots on one side, each on its own schedule",
-  ], { x: 1.4, w: W - 2.8, y: 5.35, h: 1.3, size: 19, gap: 6 });
-  src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321. Heads: FreeSurfer fsaverage, drawn for this talk.");
-  s.addNotes("The ACNS name has two parts: where, then what. Where is one of these five. Generalized includes bilateral synchronous patterns, even if they're bigger in front. Lateralized means one side, or both sides but clearly bigger on one. Next slide, the 'what'.");
-}
 {
   const s = slide("ICU EEG terms (ACNS 2021)");
   table(s, [["Where", "What", "Plus"],
@@ -979,6 +977,16 @@ twoStep((step) => {
   q(s, "Then frequency, prevalence, duration, sharpness, evolution", 5.6, { size: 22 });
   src(s, "Hirsch LJ et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 version. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
   s.addNotes("Put where and what together: GPDs, LPDs, GRDA, LRDA, BIPDs. The strip on the right has discharges on both sides at the same time, about once a second: generalized periodic discharges. Since 2012 the ACNS terms replaced vague words like 'PLEDs' and, importantly for us, 'triphasic waves'. The 2021 version calls them GPDs with triphasic morphology, because the shape doesn't tell you the cause.");
+}
+{
+  const s = slide("Where is it? The first part of the name");
+  pic(s, "where-acns.png", 0.3, 1.15, W - 0.6, 4.55, "Five heads seen from above, nose up, red where the pattern is: the whole head (G), the left half (L), one spot on each side (BI), two spots on the left (UI), three spots across both sides (Mf). Under each, short strips: G and L fire in step on both sides; BI, UI and Mf fire each on its own schedule");
+  body(s, [
+    "BI: both sides, each on its own schedule",
+    "UI: two or more spots on one side, each on its own schedule",
+  ], { x: 1.4, w: W - 2.8, y: 5.8, h: 1.0, size: 18, gap: 4 });
+  src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321. Heads and strips drawn for this talk.");
+  s.addNotes("The first part of each name: where. Where is one of these five. Generalized includes bilateral synchronous patterns, even if they're bigger in front. Lateralized means one side, or both sides but clearly bigger on one. BI, UI and Mf all mean the spots fire on their own schedules: look at the strips.");
 }
 {
   const nm = ["BIPDs", "LPDs", "GRDA", "LRDA"];
@@ -1110,7 +1118,7 @@ patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.jp
   const alts = ["Ten-second EEG page from the patient on day 3", "The same page with the periodic discharges marked", "Three seconds of the page in a referential montage, a mark over each discharge, a slanted line for the front-to-back lag, and one complex enlarged with its three phases labeled A, B and C"];
   if (step < 3) {
     pic(s, ["eeg-61m-day3.png", "eeg-61m-day3-hl.png"][step - 1], 0.3, 1.15, 9.3, 4.95, alts[step - 1], { left: true });
-    sideHead(s, step, "map-gpd-frontal.png", "The big positive phase, largest frontally", "3D head from the front and above, red over the frontal region");
+    sideHead(s, step, "map-gpd-frontal.png", "The big positive phase, largest frontally. Seen from above", "3D head seen from above, nose up, red over the frontal region at Fp1, Fp2 and Fz");
   } else pic(s, "eeg-61m-day3-zoom.png", 0.6, 1.15, W - 1.2, 4.95, alts[2]);
   q(s, ["Now, what do you see?", "GPDs with triphasic morphology, 1.5 to 2 Hz, frontal maximum, slow background",
     "Three phases (A, B, C), about 1.7 a second, a little later toward the back"][step - 1], 6.2, { hl: step > 1, size: step === 1 ? 22 : 20 });
@@ -1121,10 +1129,10 @@ patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.jp
 });
 twoStep((step) => {
   const s = slide("Is he seizing?");
-  pic(s, "eeg-61m-day3-hl.png", 0.6, 1.15, W - 1.2, 4.6, "His day 3 page with the discharges marked");
-  if (step === 1) q(s, "Is he seizing?", 6.0);
+  pic(s, step === 1 ? "eeg-61m-day3.png" : "eeg-61m-day3-hl.png", 0.6, 1.15, W - 1.2, 4.6, step === 1 ? "His day 3 page" : "His day 3 page with the discharges marked");
+  if (step === 1) q(s, "Does it meet the criteria for a seizure?", 6.0);
   else body(s, [
-    { t: "Not by ACNS 2021: 2.5 Hz or less and no evolution", hl: true, nb: true, align: "center" },
+    { t: "Not by ACNS 2021: 2.5 Hz or less and no evolution", hl: true, b: true, nb: true, align: "center" },
     { t: "But 1.0 to 2.5 Hz for more than 10 seconds: the ictal-interictal continuum. That's why neurology wants a drug trial", nb: true, align: "center", size: 19 },
   ], { x: 0.6, y: 5.8, w: W - 1.2, h: 1.15, size: 21, gap: 4 });
   src(s, DRAWN + " Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29.");
@@ -1174,7 +1182,7 @@ paperQ("Cefepime", "payne-2017.png", "Payne LE et al. Cefepime-induced neurotoxi
     "Of those who had an EEG: triphasic waves in 40%, focal sharp waves 39%, NCSE 25%, myoclonic status 7%. Almost half got a dose too high for their kidney function, but a quarter were toxic at an appropriate dose, which is the more useful number. Symptoms started a median of a few days after the first dose and got better in 89% once the drug was stopped or dialyzed. Cirrhosis makes it worse: creatinine overestimates the GFR, so the 'renal dose' is often still too high."]);
 twoStep((step) => {
   const s = slide("Day 3: your call");
-  const r = pic(s, "eeg-61m-day3-hl.png", 0.4, 1.3, 6.6, 3.9, "His day 3 EEG with the discharges marked");
+  const r = pic(s, step === 1 ? "eeg-61m-day3.png" : "eeg-61m-day3-hl.png", 0.4, 1.3, 6.6, 3.9, step === 1 ? "His day 3 EEG" : "His day 3 EEG with the discharges marked");
   CAP(s, "His EEG, day 3. Creatinine 3.4, cefepime 2 g q8h", r.x, r.y + r.h + 0.08, r.w);
   s.addText("What would you do first?", { x: 7.3, y: 1.3, w: 5.7, h: 0.7, fontFace: "Georgia", fontSize: 24, bold: true, valign: "middle", color: "000000", isTextBox: true, margin: 0 });
   ["More lactulose", "An antiseizure drug", "Stop cefepime, change the antibiotic", "Dialysis"].forEach((o, i) => {
@@ -1190,14 +1198,9 @@ twoStep((step) => {
 });
 twoStep((step) => {
   const s = slide("The levetiracetam trial");
-  if (step === 1) {
-    pic(s, "eeg-61m-lev.png", 0.6, 1.15, W - 1.2, 4.9, "Two 8-channel pages: before, with periodic discharges, and 15 minutes after IV levetiracetam, with only slow background");
-    q(s, "An hour later he is no more awake. What do you call this?", 6.25, { size: 22 });
-  } else {
-    pic(s, "eeg-61m-lev.png", 0.3, 2.0, 5.0, 3.0, "The same two pages, smaller");
-    salzburg(s, 5.5, 1.25, 7.6, 4.8, "possible");
-    q(s, "Possible NCSE", 6.2, { x: 5.5, w: 7.6, hl: true, size: 24 });
-  }
+  pic(s, "eeg-61m-lev.png", 0.6, 1.15, W - 1.2, 4.9, "Two 8-channel pages: before, with periodic discharges, and 15 minutes after IV levetiracetam, with only slow background");
+  if (step === 1) q(s, "An hour later he is no more awake. What do you call this?", 6.25, { size: 22 });
+  else q(s, "Possible NCSE: the EEG improves, the patient doesn't (Salzburg)", 6.25, { hl: true, size: 22 });
   src(s, DRAWN + " Leitinger M et al. Lancet Neurol 2016;15:1054-62.");
   s.addNotes(step === 1 ? "Same 8 channels, before and after."
     : "The discharges went away, the patient didn't change. By Salzburg that's possible NCSE, not NCSE. Benzodiazepines and other antiseizure drugs can make GPDs go away whatever the cause. Neurology kept levetiracetam for now; we had already stopped the cefepime.");
@@ -1205,18 +1208,16 @@ twoStep((step) => {
 });
 twoStep((step) => {
   const s = slide("Day 5");
-  if (step === 1) {
-    pic(s, "eeg-61m-day3v5.png", 0.6, 1.15, W - 1.2, 5.0, "Day 3 page above the day 5 page, 8 channels each");
-    q(s, "What changed?", 6.25);
-  } else {
-    pic(s, "eeg-61m-day3v5.png", 0.3, 1.2, 7.8, 5.0, "Day 3 page above the day 5 page");
+  pic(s, "eeg-61m-day3v5.png", 0.3, 1.2, 7.8, 5.4, "Day 3 page above the day 5 page, 8 channels each", { left: true });
+  if (step === 1) q(s, "What changed?", 3.2, { x: 8.3, w: 4.8, h: 1.0 });
+  else {
     table(s, [["", "Day 3", "Day 5"],
       ["Mental status", { t: "Opens eyes to voice", red: true }, "Awake, follows commands"],
       ["Ammonia, µmol/L", { t: "88", red: true }, { t: "85", red: true }],
       ["Creatinine, mg/dL", { t: "3.4", red: true }, { t: "3.1", red: true }],
       ["Cefepime", "2 g q8h", "Stopped day 3"]],
       { x: 8.3, y: 1.3, w: 4.8, size: 14 });
-    TL(s, "No periodic discharges, mild diffuse slowing", 8.3, 5.0, 4.8, 1.0, { size: 19, hl: true });
+    TL(s, "No periodic discharges, mild diffuse slowing", 8.3, 5.0, 4.8, 1.0, { size: 19, hl: true, b: true });
   }
   src(s, DRAWN);
   s.addNotes(step === 1 ? "Day 3 on top, day 5 below, same channels."
@@ -1284,7 +1285,7 @@ patientPage("24F, day 2", "Acetaminophen, grade 3 HE, intubated", "divider-icu.j
     ["Creatinine, mg/dL", { t: "2.4, on CRRT", red: true }],
     ["Sedation", "Propofol"]],
     { x: 0.6, y: 1.3, w: 6.6, size: 17 });
-  pic(s, "icu-bed.jpg", 7.5, 1.3, 5.5, 4.4, "Watercolor of an ICU bed with a patient's head wrapped in EEG electrode gauze");
+  pic(s, "icu-bed-w.jpg", 7.5, 1.3, 5.5, 4.4, "Watercolor of an ICU bed with a patient's head wrapped in EEG electrode gauze");
   q(s, "Does she need an EEG? An antiseizure drug?", 6.0, { size: 22 });
   s.addNotes("She meets King's College criteria and is listed. On propofol, you can't examine her for seizures, and seizures raise intracranial pressure. Ask the room before the next slide.");
 }
@@ -1312,18 +1313,16 @@ twoStep((step) => {
 });
 twoStep((step) => {
   const s = slide("Day 10 after liver transplant");
+  TL(s, "55M on tacrolimus, trough 14 ng/mL, BP 178/96. First generalized seizure. His EEG after the seizure:", 0.6, 1.2, W - 1.2, 0.8, { size: 20 });
+  pic(s, step === 1 ? "eeg-pres.png" : "eeg-pres-hl.png", 0.3, 1.95, 8.1, 4.3, step === 1 ? "EEG page from the patient after transplant" : "His EEG with the occipital slowing and sharp waves marked", { left: true });
   if (step === 1) {
-    TL(s, "55M on tacrolimus, trough 14 ng/mL, BP 178/96. First generalized seizure. His EEG after the seizure:", 0.6, 1.2, W - 1.2, 0.8, { size: 20 });
-    pic(s, "eeg-pres.png", 0.6, 1.95, W - 1.2, 4.2, "EEG page from the patient after transplant");
-    q(s, "Where would you look on his MRI?", 6.3);
+    q(s, "Where would you look on his MRI?", 3.4, { x: 8.6, w: 4.4, h: 1.2 });
     src(s, DRAWN);
   } else {
-    pic(s, "eeg-pres-hl.png", 0.4, 1.2, 7.4, 3.5, "His EEG with the occipital slowing and sharp waves marked");
-    pic(s, "hinchey-1996.png", 0.5, 4.95, 7.2, 1.3, "Title block: Hinchey J et al. A reversible posterior leukoencephalopathy syndrome. N Engl J Med 1996");
-    const m = pic(s, "pres-mri.png", 8.2, 1.2, 4.7, 4.6, "Axial T2 MRI with bright vasogenic edema in both parieto-occipital regions");
+    const m = pic(s, "pres-mri.png", 8.6, 1.95, 4.4, 3.8, "Axial T2 MRI with bright vasogenic edema in both parieto-occipital regions");
     CAP(s, "Axial T2: parieto-occipital edema", m.x - 0.3, m.y + m.h + 0.05, m.w + 0.6);
-    q(s, "The back of the head: PRES", 6.4, { x: 8.0, w: 5.0, hl: true, size: 22 });
-    src(s, "Hinchey J et al. N Engl J Med 1996;334:494-500. MRI: Radiopaedia.org, posterior reversible encephalopathy syndrome, case 9. EEG drawn for this talk.");
+    q(s, "The back of the head: PRES", 6.4, { x: 0.6, w: W - 1.2, hl: true, size: 22 });
+    src(s, "Hinchey J et al. A reversible posterior leukoencephalopathy syndrome. N Engl J Med 1996;334:494-500. MRI: Radiopaedia.org, posterior reversible encephalopathy syndrome, case 9. EEG drawn for this talk.");
   }
   s.addNotes(step === 1 ? "Look at which channels are abnormal."
     : "Posterior reversible encephalopathy syndrome. The EEG shows posterior slowing and occipital sharp waves, sometimes occipital seizures. Calcineurin inhibitors, hypertension and low magnesium after transplant. Control the blood pressure, correct magnesium, lower the tacrolimus or switch, and treat seizures. Hinchey and Caplan's group described it in 1996; I believe the Boston authors were at New England Medical Center, which is now Tufts Medical Center, but check the affiliations before saying so.");
@@ -1341,25 +1340,26 @@ patientPage("Where it's heading", "Trends, rapid EEG and AI", "divider-future.jp
   src(s, "Drawn for this talk (simulated).");
   s.addNotes("Before the next slide, how the picture is built. Take a few seconds of one channel, ask how much of each frequency is in it, and paint that as one column: blue for little power, red for a lot. Do it again for the next few seconds and put the column beside the first. Four hours fit on one screen. This is how ICU teams screen hours of EEG.");
 }
-twoStep((step) => {
+threeStep((step) => {
   const s = slide("Four hours on one screen");
-  if (step === 1) {
-    pic(s, "spectrogram.png", 0.6, 1.2, W - 1.2, 4.7, "Four-hour EEG spectrogram");
-    q(s, "What happened?", 6.2);
+  if (step < 3) {
+    pic(s, step === 1 ? "spectrogram.png" : "spectrogram-hl.png", 0.6, 1.2, W - 1.2, 4.7, step === 1 ? "Four-hour EEG spectrogram" : "The same spectrogram with each seizure bracketed and the treatment marked");
+    q(s, step === 1 ? "What happened?" : "Eleven seizures before treatment, none after", 6.2, { hl: step === 2, size: 22 });
   } else {
-    pic(s, "spectrogram-hl.png", 0.3, 1.2, 8.6, 3.9, "The same spectrogram with each seizure bracketed and the treatment marked");
-    const r = pic(s, "flame-raw.png", 9.1, 1.3, 4.0, 3.3, "Ten seconds of raw EEG from the left temporal chain during one seizure");
+    pic(s, "spectrogram-hl.png", 0.6, 1.2, 7.4, 3.0, "The spectrogram with the seizures marked, smaller");
+    const r = pic(s, "flame-raw.png", 8.3, 1.2, 4.7, 4.0, "Ten seconds of raw EEG from the left temporal chain during one seizure");
     CAP(s, "One flame on the raw EEG", r.x - 0.2, r.y + r.h + 0.05, r.w + 0.4);
-    q(s, "Eleven seizures before treatment, none after", 5.6, { hl: true, size: 22 });
+    q(s, "The raw EEG still has to be read", 6.2, { size: 22 });
   }
   src(s, "Illustrative spectrogram and page drawn for this talk (simulated).");
   s.addNotes(step === 1 ? "A spectrogram from the left hemisphere: time across, frequency up, power as color."
+    : step === 3 ? "Each flame on the trend is a stretch of raw EEG like this one. Chewing, suction and patting make flames too, so somebody has to open the page."
     : "Quantitative EEG compresses hours into one picture. Each 'flame' is a seizure: power climbs, then slides down in frequency as the seizure slows, like the 70-year-old's page. ICU nurses and fellows can learn to spot them and call neurology, but the raw EEG still has to be read: chewing and suction make flames too.");
   return s;
 });
 {
   const s = slide("EEG in 5 minutes");
-  spot(s, "rapid-eeg-headband.jpg", 0.6, 1.3, 5.6, 5.4, "Watercolor of a disposable EEG headband", "Gemini spot: disposable EEG headband (rapid-eeg-headband.jpg)");
+  spot(s, "rapid-eeg-headband-w.jpg", 0.6, 1.3, 5.6, 5.4, "Watercolor of a disposable EEG headband", "Gemini spot: disposable EEG headband (rapid-eeg-headband.jpg)");
   body(s, [
     "A disposable headband any trained ICU nurse can place",
     "Automated seizure-burden alert",
@@ -1391,15 +1391,16 @@ twoStep((step) => {
   body(s, ["6,095 EEGs from 2,711 patients at MGH", "50,697 segments, each read by 20 experts", "Six classes: seizure, LPD, GPD, LRDA, GRDA, other"],
     { x: 0.6, y: 2.55, w: 5.2, h: 2.8, size: 19, gap: 10 });
   TL(s, "Experts it outperformed, %", 6.2, 1.3, 6.8, 0.5, { size: 18, color: GREY, align: "center" });
+  // the median line goes behind the bars, so it never crosses a number
+  if (step === 2) s.addShape(pres.shapes.LINE, { x: 6.2, y: 3.7, w: 5.9, h: 0, line: { color: RED, width: 1.75, dashType: "dash" } });
   vbars(s, [
     { label: "Seizure", v: 45, show: step === 2 }, { label: "LPD", v: 20, show: step === 2, color: SLATE },
     { label: "GPD", v: 50, show: step === 2, color: SLATE }, { label: "LRDA", v: 75, show: step === 2, color: SLATE },
     { label: "GRDA", v: 55, show: step === 2, color: SLATE }],
-    { x: 6.2, y: 1.9, w: 5.8, h: 3.6, max: 100 });
+    { x: 6.2, y: 1.9, w: 5.8, h: 3.6, max: 100, inside: true });
   if (step === 1) q(s, "How do you think it did?", 6.3, { x: 6.2, w: 6.8 });
   else {
-    s.addShape(pres.shapes.LINE, { x: 6.2, y: 3.7, w: 5.9, h: 0, line: { color: RED, width: 1.75, dashType: "dash" } });
-    TL(s, "Median expert", 12.15, 3.45, 1.0, 0.6, { size: 14, b: true, color: RED, valign: "middle" });
+    s.addText("Median expert", { x: 12.15, y: 3.45, w: 1.0, h: 0.5, fontFace: "Calibri", fontSize: 15, color: RED, valign: "middle", isTextBox: true, margin: 0 });
   }
   src(s, "Jing J et al. Development of expert-level classification of seizures and rhythmic and periodic patterns during EEG interpretation. Neurology 2023;100:e1750-62. PMID 36878708.");
   s.addNotes(step === 1 ? "Boston, the Westover group at MGH and Beth Israel."
@@ -1408,7 +1409,7 @@ twoStep((step) => {
 });
 {
   const s = slide("EEG at home");
-  spot(s, "behind-ear-eeg.jpg", 0.6, 1.3, 5.2, 5.4, "Watercolor of a small behind-the-ear EEG recorder", "Gemini spot: small behind-the-ear recorder with a thin lead (behind-ear-eeg.jpg)");
+  spot(s, "behind-ear-eeg-w.jpg", 0.6, 1.3, 5.2, 5.4, "Watercolor of a small behind-the-ear EEG recorder", "Gemini spot: small behind-the-ear recorder with a thin lead (behind-ear-eeg.jpg)");
   body(s, [
     "Behind-the-ear and subscalp EEG: weeks to months at home",
     "Counting seizures patients don't notice, and trying to forecast them",
@@ -1419,7 +1420,7 @@ twoStep((step) => {
 }
 {
   const s = slide("Berger's idea, 100 years later");
-  const b = pic(s, "berger-1924-lab.jpg", 0.3, 1.5, 5.5, 4.2, "Watercolor of a 1920s laboratory in Jena: a man in a dark suit, seen from behind, at a string galvanometer with a photographic recording drum beside it");
+  const b = pic(s, "berger-1924-lab-w.jpg", 0.3, 1.5, 5.5, 4.2, "Watercolor of a 1920s laboratory in Jena: a man in a dark suit, seen from behind, at a string galvanometer with a photographic recording drum beside it");
   CAP(s, "A string galvanometer in Jena, 1920s (illustration)", b.x - 0.2, b.y + b.h + 0.05, b.w + 0.4);
   pic(s, "willett-2023-title.png", 5.9, 1.3, 7.0, 1.9, "Title block: Willett FR et al. A high-performance speech neuroprosthesis. Nature 2023");
   body(s, [
@@ -1439,16 +1440,16 @@ sec("Close");
   table(s, [["", "EEG", "What we did"],
     ["61M, cirrhosis", "GPDs with triphasic morphology", "Stopped cefepime; awake by day 5"],
     ["24F, acetaminophen ALF", "Continuous EEG: a seizure at hour 6", "Treated it; no prophylaxis"]],
-    { x: 0.6, y: 1.3, w: W - 1.2, size: 16, minRowH: 0.42 });
+    { x: 0.4, y: 1.3, w: 8.1, size: 14, minRowH: 0.42 });
   table(s, [["Scenario", "Which EEG", "How long"],
     ["Confused, seizure unlikely", "Routine", "20 to 30 minutes"],
     ["Coma or fluctuating exam in the ICU", "Continuous", "1 hour, then by 2HELPS2B: 12 to 24 hours or more"],
     ["Is she seizing now? No tech in-house", "Rapid (headband)", "Until a full EEG is on"],
     ["Grade 3 to 4 HE in ALF", "Continuous", "While she is sedated or paralyzed"]],
-    { x: 0.6, y: 2.85, w: W - 1.2, size: 16, minRowH: 0.42 });
+    { x: 0.4, y: 3.1, w: 8.1, size: 14, minRowH: 0.42 });
   [["eeg-61m-day3v5.png", "61M: day 3 and day 5"], ["eeg-24f-hour6-hl.png", "24F: hour 6"]].forEach(([f, c], i) => {
-    const r = pic(s, f, 2.2 + i * 5.0, 5.25, 4.0, 1.45, c);
-    TL(s, c, r.x + r.w + 0.12, r.y + r.h / 2 - 0.2, 1.8, 0.4, { size: 14, i: true, color: GREY });
+    const r = pic(s, f, 8.75, 1.25 + i * 2.85, 4.35, 2.35, c);
+    TL(s, c, r.x, r.y + r.h + 0.03, r.w, 0.35, { size: 14, i: true, color: GREY, align: "center" });
   });
   s.addNotes("What I'd do. And ask your neurologist to show you the page; they like it when someone asks.");
 }

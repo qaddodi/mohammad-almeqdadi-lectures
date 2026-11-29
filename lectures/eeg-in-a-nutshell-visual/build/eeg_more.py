@@ -149,10 +149,11 @@ def normal_page(seed=2):
     p.background(beta=4, theta=3, delta=3)
     a = np.ones(p.n); a[p.t > 5.6] = 0.12
     a = np.convolve(a, np.ones(40) / 40, mode="same")
+    env = 0.7 + 0.3 * np.sin(2 * np.pi * p.t / 1.7)  # one waxing and waning envelope for both sides: symmetric
+    alpha = band(p.r, p.n, 9.4, 10.6)
     for cx in (-0.32, 0.32):
         g = field((cx, -0.98), 0.36)
-        env = 0.7 + 0.3 * np.sin(2 * np.pi * p.t / 1.7 + cx * 3)
-        p.V += np.outer(g, 55 * a * env * band(p.r, p.n, 9.4, 10.6))
+        p.V += np.outer(g, 55 * a * env * (0.85 * alpha + 0.15 * band(p.r, p.n, 9.4, 10.6)))
     p.add(5.5, lambda tt: 1 / (1 + np.exp(-tt / 0.05)) * np.exp(-np.clip(tt, 0, None) / 1.2), (0, 1.15), 0.32, -160)
     p.add(8.3, blink, (0, 1.15), 0.32, 130)
     return p
@@ -163,7 +164,7 @@ def reading_steps():
     post = [3, 7, 13, 17]
     steps = {
         1: [(0.05, 5.2, [i], TEAL, "1. Background: posterior rhythm, 10 Hz" if i == 3 else None) for i in post],
-        2: [(0.05, 2.55, [3], TEAL, "2. Symmetry: left"), (0.05, 2.55, [7], TEAL), (2.7, 5.2, [13], TEAL, "matches right"), (2.7, 5.2, [17], TEAL)],
+        2: [(0.05, 5.2, [i], TEAL, "2. Symmetry: left matches right" if i == 3 else None) for i in post],
         3: [(4.3, 7.2, [i], TEAL, "3. Reactivity: it goes away with eyes open" if i == 3 else None) for i in post],
         4: [(7.95, 9.05, [0, 4, 10, 14], ORANGE, "4. State: blinks, awake")],
     }
@@ -210,7 +211,7 @@ def criteria_ruler():
     fig = plt.figure(figsize=(12, 4.4), dpi=200)
     ax = fig.add_axes([0.04, 0.5, 0.92, 0.44])
     ax.set_xlim(0, 4); ax.set_ylim(-0.25, 1); ax.axis("off")
-    for a, b, c, lab in ((0, 1.0, "#D9D9D9", "Below 1 Hz"), (1.0, 2.5, "#F4C28A", "Ictal-interictal continuum"), (2.5, 4, "#E39A9A", "Seizure")):
+    for a, b, c, lab in ((0, 1.0, "#D9D9D9", "Below 1 Hz"), (1.0, 2.5, "#F1D0D0", "Ictal-interictal continuum"), (2.5, 4, "#DC8C8C", "Seizure")):
         ax.add_patch(Rectangle((a, 0.25), b - a, 0.45, facecolor=c, edgecolor="white", lw=2))
         ax.text((a + b) / 2, 0.475, lab, ha="center", va="center", fontsize=21, fontweight="bold", color="black")
     for x in np.arange(0, 4.01, 0.5):
@@ -307,7 +308,7 @@ def pres(seed=45):
         p.V += np.outer(field((cx, -0.95), 0.38), a * band(p.r, p.n, 1, 3.5))
     for k, side in ((1.3, 0.32), (3.6, -0.32), (5.2, 0.32), (7.9, 0.32), (8.8, -0.32)):
         p.add(k, sharp, (side, -0.95), 0.33, -140)
-    plot_page(p, "eeg-pres.png", hl=[(0.05, 9.95, [3], RED, "Occipital slowing and sharp waves, both sides"), (0.05, 9.95, [7], RED), (0.05, 9.95, [13], RED), (0.05, 9.95, [17], RED)])
+    plot_page(p, "eeg-pres.png", hl=[(0.05, 9.95, [3], RED, "Occipital slowing and sharp waves: all four posterior channels"), (0.05, 9.95, [7], RED), (0.05, 9.95, [13], RED), (0.05, 9.95, [17], RED)])
 
 
 # ------------------------------------------------------------------ small drawn alpha for the timeline
@@ -361,7 +362,7 @@ def course_61m():
     # drugs
     ax = axs["Drugs"]; ax.set_ylim(0, 3.2)
     def bar(x0, x1, y, col, label):
-        ax.add_patch(FancyBboxPatch((x0, y - 0.32), x1 - x0, 0.64, boxstyle="round,pad=0,rounding_size=0.12", fc=col, ec="none", alpha=0.9))
+        ax.add_patch(FancyBboxPatch((x0, y - 0.32), x1 - x0, 0.64, boxstyle="square,pad=0", fc=col, ec="none", alpha=0.9))
         ax.text(x0 + 0.08, y, label, ha="left", va="center", fontsize=13, color="white", fontweight="bold")
     bar(0, 3, 2.6, "#B03A2E", "Cefepime 2 g q8h (CrCl about 25)")
     bar(3, 5.2, 2.6, "#7F7F7F", "Meropenem, renal dose")
@@ -385,34 +386,34 @@ def course_61m():
     for y, name, vals, unit in [(2.2, "Ammonia", [92, 88, 85], "µmol/L"), (0.8, "Creatinine", [2.9, 3.4, 3.1], "mg/dL")]:
         ax.plot([0, 3, 5], [y] * 3, color="#D0D0D0", lw=2, zorder=1)
         for d, v in zip([0, 3, 5], vals):
-            ax.text(d, y, f"{v}", ha="center", va="center", fontsize=15, fontweight="bold", color="#3A3A3A",
-                    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#BFBFBF"))
-        ax.text(1.5, y + 0.42, f"{name}, {unit}", ha="center", va="bottom", fontsize=12, color="#595959")
+            ax.plot(d, y, "o", ms=6, color="#7F7F7F", zorder=2)
+            ax.text(d, y + 0.25, f"{v}", ha="center", va="bottom", fontsize=16, fontweight="bold", color="#3A3A3A")
+        ax.text(1.5, y + 0.25, f"{name}, {unit}", ha="center", va="bottom", fontsize=13, color="#595959")
     # EEG
     ax = axs["EEG"]; ax.set_ylim(0, 1)
-    for d, txt, col in [(3, "GPDs with triphasic shape", "#C00000"), (5, "Slowing, no GPDs", TEAL)]:
+    for d, txt, col in [(3, "GPDs with triphasic morphology", "#C00000"), (5, "Slowing, no GPDs", TEAL)]:
         ax.plot(d, 0.5, "D", ms=11, color=col)
         ax.text(d - 0.1, 0.5, txt, ha="right", va="center", fontsize=14, color=col, fontweight="bold")
     save(fig, "course-61m.png"); plt.close(fig)
 
 
 def band_ruler():
-    """Frequency ruler for the band reveal: each band holds one second of its own rhythm."""
-    fig = plt.figure(figsize=(12, 1.9))
-    ax = fig.add_axes([0.02, 0.3, 0.96, 0.68]); ax.axis("off")
-    ax.set_xlim(0, 26); ax.set_ylim(-0.75, 1.45)
-    bands = [("Delta", 0.0, 4.0, 2.0, "#DCE6F1"), ("Theta", 4.0, 8.0, 6.0, "#B8CCE4"), ("Alpha", 8.0, 13.0, 10.0, "#8DB3E2"), ("Beta", 13.0, 26.0, 20.0, "#5B7DB1")]
+    """Frequency ruler for the band reveal: each band holds one second of its own rhythm, its name above it."""
+    fig = plt.figure(figsize=(12, 2.7))
+    ax = fig.add_axes([0.02, 0.2, 0.96, 0.78]); ax.axis("off")
+    ax.set_xlim(0, 26); ax.set_ylim(-0.6, 1.75)
+    bands = [("Delta", 0.0, 4.0, 2.0, "#E6EDF6"), ("Theta", 4.0, 8.0, 6.0, "#D3E0EF"), ("Alpha", 8.0, 13.0, 10.0, "#BED1E8"), ("Beta", 13.0, 26.0, 20.0, "#A9C2E0")]
     for name, a, b, f, col in bands:
         ax.add_patch(Rectangle((a, 0), b - a, 1.0, fc=col, ec="white", lw=3))
-        tt = np.linspace(0, 1, 800)
+        tt = np.linspace(0, 1, 1200)
         xx = a + 0.25 + tt * (b - a - 0.5)
-        ax.plot(xx, 0.36 + 0.17 * np.sin(2 * np.pi * f * tt), color="#1F2A36" if name != "Beta" else "white", lw=1.4)
-        ax.text((a + b) / 2, 0.8, name, ha="center", va="center", fontsize=17, fontweight="bold", color="#1F2A36" if name != "Beta" else "white")
+        ax.plot(xx, 0.5 + 0.3 * np.sin(2 * np.pi * f * tt), color="#1F2A36", lw=1.6)
+        ax.text((a + b) / 2, 1.3, name, ha="center", va="center", fontsize=20, fontweight="bold", color="#1F2A36")
     for hz in [0, 4, 8, 13]:
-        ax.plot([hz, hz], [-0.05, -0.2], color="#3A3A3A", lw=1.5)
-        ax.text(hz, -0.45, f"{hz}", ha="center", va="center", fontsize=14, color="#3A3A3A")
-    ax.text(25.9, -0.45, "Hz", ha="right", va="center", fontsize=14, color="#3A3A3A")
-    ax.text(0.0, 1.25, "One second of each", ha="left", va="center", fontsize=13, color="#595959", style="italic")
+        ax.plot([hz, hz], [-0.03, -0.15], color="#3A3A3A", lw=1.5)
+        ax.text(hz, -0.35, f"{hz}", ha="center", va="center", fontsize=16, color="#3A3A3A")
+    ax.text(25.9, -0.35, "Hz", ha="right", va="center", fontsize=16, color="#3A3A3A")
+    ax.text(26.0, 1.62, "One second of each", ha="right", va="center", fontsize=14, color="#595959", style="italic")
     fig.savefig(os.path.join(OUT, "band-ruler.png"), dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
 
 
