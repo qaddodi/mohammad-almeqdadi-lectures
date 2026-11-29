@@ -15,6 +15,8 @@ A copy of [EEG in a Nutshell](../eeg-in-a-nutshell/) with the same talk and much
 - **New slides:** "Under one electrode", "The 10-20 system" (measured on a head) before "Naming the electrodes", "Where is it? The first part of the name" (the ACNS G, L, BI, UI and Mf heads with short strips showing what "independent" means), and "How a spectrogram is made".
 - **New Gemini watercolors:** Caton's bench in 1875 (replaces the redrawn sketch), a 1920s string galvanometer in Jena, a 1930s ink-writer, and a tech measuring a head for electrodes.
 
+- **Landmark trials (added 2026-11-29),** each as a question and an answer with the result charted: Westhall 2016 (EEG prognosis after cardiac arrest), TELSTAR 2022, ESETT 2019, DeLorenzo 1998 and Towne 2000 ("After the shaking stops"), and CERTA 2020 after 2HELPS2B. **Future directions:** responsive neurostimulation (Morrell 2011, Nair 2020), seizure forecasting (Cook 2013, Baud 2018) and EEG-guided anesthesia (ENGAGES 2019). Figures in `build/eeg_trials.py`; the stimulation trace and forecasting panels are schematics.
+
 An independent design review (2026-11-29) was applied: figures stay in the same place between reveal steps, the PDF uses Gelasio (metric-compatible with Georgia) when Georgia isn't installed, and figures are exported at JPEG quality 95.
 
 All EEG tracings are simulated. No patient recordings or copyrighted tracings are used.

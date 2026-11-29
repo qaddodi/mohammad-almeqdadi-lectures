@@ -1039,6 +1039,84 @@ eegQ("ICU, day 4, intubated", "eeg-burst-suppression.png", "What is this, and wh
   ["ICU patient, intubated, not waking up.",
     "Bursts of mixed activity separated by flat periods. Two big causes: drugs (propofol, pentobarbital, midazolam at high doses, sometimes used on purpose for refractory status) and severe brain injury, classically after cardiac arrest. Bursts that look identical every time after an arrest are a bad sign. Always know the sedation before you interpret it."],
   null, { size: 20 });
+// ---- Landmark trials: cardiac arrest
+twoStep((step) => {
+  const s = slide("Prognosis after cardiac arrest");
+  const r = pic(s, "eeg-burst-suppression.png", 0.4, 1.3, 6.2, 2.7, "Burst-suppression EEG page", { left: true });
+  TL(s, "Burst suppression, one of the highly malignant patterns", r.x, r.y + r.h + 0.03, r.w, 0.35, { size: 14, i: true, color: GREY, align: "center" });
+  body(s, [
+    "103 comatose patients from the TTM trial",
+    "EEG recorded after rewarming",
+    "Highly malignant: suppressed background, with or without periodic discharges, or burst suppression",
+  ], { x: 0.4, y: 4.45, w: 6.2, h: 1.7, size: 16, gap: 6 });
+  TL(s, "Specificity for a poor outcome, %", 7.0, 1.25, 5.9, 0.5, { size: 18, color: GREY, align: "center" });
+  vbars(s, [
+    { label: "Highly malignant pattern", v: 100, show: step === 2, color: RED, red: true },
+    { label: "Two malignant features", v: 96, show: step === 2, color: SLATE },
+    { label: "One malignant feature", v: 48, show: step === 2, color: SLATE }],
+    { x: 7.1, y: 2.3, w: 5.7, h: 2.9, max: 100 });
+  q(s, step === 1 ? "Highly malignant EEG: how many of them had a good outcome?" : "None. But only half of those who did poorly had one",
+    6.25, { hl: step === 2, size: 22 });
+  src(s, "Westhall E et al. Standardized EEG interpretation accurately predicts prognosis after cardiac arrest. Neurology 2016;86:1482-90.");
+  s.addNotes(step === 1 ? "A substudy of the Target Temperature Management trial. The EEGs were read with the ACNS terms by people who didn't know the outcome. Highly malignant means a suppressed background, with or without continuous periodic discharges, or burst suppression, with or without discharges."
+    : "Specificity 100%: nobody with a highly malignant EEG had a good outcome. Sensitivity was only 50%, so a better-looking EEG doesn't mean a good outcome. Any single malignant feature on its own was useless (48%); two together reached 96%. A benign EEG was almost never seen in patients who did poorly. This is why the European guidelines use the EEG as one of the tests, never the only one, and never while the patient is still sedated.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("Treating the patterns after cardiac arrest (TELSTAR)");
+  pairs(s, [
+    { label: "Patterns gone for 48 hours", a: { v: 2, text: "2%", show: step === 2 }, b: { v: 56, text: "56%", show: step === 2 } },
+    { label: "Poor outcome at 3 months", a: { v: 92, text: "92%", show: step === 2 }, b: { v: 90, text: "90%", show: step === 2 } }],
+    { x: 0.8, y: 1.95, w: 7.2, h: 3.4, max: 100, names: ["Standard care", "Antiseizure drugs"] });
+  body(s, [
+    "172 comatose patients after cardiac arrest with rhythmic or periodic patterns on continuous EEG",
+    "Randomized: antiseizure drugs to suppress the patterns for 48 hours, or standard care",
+    "Outcome read by people who didn't know the group",
+  ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 10 });
+  q(s, step === 1 ? "What do you think they found?" : "The drugs cleaned up the EEG. Outcomes didn't change", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Ruijter BJ et al. Treating rhythmic and periodic EEG patterns in comatose survivors of cardiac arrest. N Engl J Med 2022;386:724-34.");
+  s.addNotes(step === 1 ? "The Netherlands and Belgium. The patterns showed up a median of 35 hours after the arrest. Treatment was stepped up, antiseizure drugs first and sedatives if needed, until the patterns were gone."
+    : "Poor outcome in 79 of 88 treated (90%) and 77 of 84 controls (92%); 3-month mortality 80% and 82%. Suppression for 48 hours in 56% vs 2%. Treated patients stayed longer in the ICU and on the ventilator. The confidence interval (minus 7 to 11 points) can't exclude a small benefit. This is the ictal-interictal continuum question after anoxic injury: in most of these brains the pattern is a sign of the injury, not something you can fix with drugs.");
+  return s;
+});
+// ---- Landmark trials: status epilepticus and monitoring
+twoStep((step) => {
+  const s = slide("Status that a benzodiazepine didn't stop (ESETT)");
+  TL(s, "Seizures stopped and more responsive at 60 minutes, %", 0.8, 1.25, 7.4, 0.5, { size: 18, color: GREY, align: "center" });
+  vbars(s, [
+    { label: "Levetiracetam", v: 47, show: step === 2 },
+    { label: "Fosphenytoin", v: 45, show: step === 2 },
+    { label: "Valproate", v: 46, show: step === 2 }],
+    { x: 0.9, y: 2.0, w: 7.2, h: 3.3, max: 100 });
+  body(s, [
+    "384 children and adults in convulsive status after an adequate benzodiazepine dose",
+    "Randomized and blinded to one of three IV drugs",
+    "Doses in mg/kg: levetiracetam 60, fosphenytoin 20 PE, valproate 40",
+  ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 10 });
+  q(s, step === 1 ? "Which one works best?" : "None of them. About half respond to any of the three", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Kapur J et al. Randomized trial of three anticonvulsant medications for status epilepticus. N Engl J Med 2019;381:2103-13. PMID 31774955.");
+  s.addNotes(step === 1 ? "The Established Status Epilepticus Treatment Trial, funded by the NIH. Primary outcome: seizures stopped and the patient more responsive at 60 minutes, without another drug."
+    : "47%, 45% and 46%. The trial stopped early for futility: none was going to beat the others. Hypotension and intubation were a little more frequent with fosphenytoin, deaths a little more frequent with levetiracetam; none of the differences was significant. So you pick by the patient: in liver disease, valproate is the one to avoid. And half didn't respond, which is the next slide.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("After the shaking stops");
+  TL(s, "Patients, %", 0.8, 1.25, 7.4, 0.5, { size: 18, color: GREY, align: "center" });
+  vbars(s, [
+    { label: "Any seizure on the EEG", v: 48, show: step === 2, red: true, color: RED },
+    { label: "Still in nonconvulsive status", v: 14, show: step === 2, red: true, color: RED },
+    { label: "Coma, no clinical seizures: in NCSE", v: 8, show: step === 2, color: SLATE }],
+    { x: 0.9, y: 2.0, w: 7.2, h: 3.3, max: 100 });
+  body(s, [
+    "DeLorenzo 1998: 164 patients on EEG after convulsive status was controlled (first two bars)",
+    "Towne 2000: 236 comatose patients with no clinical signs of seizures (third bar)",
+  ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 12 });
+  q(s, step === 1 ? "How many are still seizing on the EEG?" : "Half had seizures on the EEG. One in seven was still in status", 6.25, { hl: step === 2, size: 22 });
+  src(s, "DeLorenzo RJ et al. Persistent nonconvulsive status epilepticus after the control of convulsive status epilepticus. Epilepsia 1998;39:833-40. Towne AR et al. Prevalence of nonconvulsive status epilepticus in comatose patients. Neurology 2000;54:340-5.");
+  s.addNotes(step === 1 ? "Both from the Medical College of Virginia in Richmond. These two papers are why ICU EEG exists."
+    : "DeLorenzo: 79 of 164 (48%) had electrographic seizures after the convulsions stopped, and 23 (14%) were in nonconvulsive status; that group had the highest mortality. Towne: 8% of comatose patients with no clinical signs had NCSE, many after a hypoxic injury or a stroke. The patient who 'stopped seizing but isn't waking up' needs an EEG.");
+  return s;
+});
 twoStep((step) => {
   const s = slide("How long should you record?");
   vbars(s, [
@@ -1079,6 +1157,23 @@ twoStep((step) => {
   src(s, "Struck AF et al. JAMA Neurol 2017;74:1419-24, PMID 29052706. Struck AF et al. JAMA Neurol 2020;77:500-7 (1-hour screening).");
   s.addNotes(step === 1 ? "The 61M on day 3, and the 70F from earlier if her first hour had shown only LPDs."
     : "Built from a multicenter cEEG database. The 2020 study showed that one hour of screening EEG is enough to sort patients: score 0, the risk of a later seizure is low and an hour is enough; score 1, record 12 hours; 2 or more, at least 24 hours. His GPDs are under 2 Hz with no plus features, so they score 0. LPDs score 1. Not validated after cardiac arrest.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("Continuous or routine EEG? (CERTA)");
+  pairs(s, [
+    { label: "Seizures found", a: { v: 4.4, text: "4.4%", show: step === 2 }, b: { v: 15.7, text: "15.7%", show: step === 2 } },
+    { label: "Dead at 6 months", a: { v: 48.4, text: "48.4%", show: step === 2 }, b: { v: 48.9, text: "48.9%", show: step === 2 } }],
+    { x: 0.8, y: 1.95, w: 7.2, h: 3.4, max: 60, names: ["Two routine EEGs", "Continuous EEG"] });
+  body(s, [
+    "364 adults with altered consciousness and no recent seizure, Switzerland",
+    "Continuous EEG for 30 to 48 hours, or two 20-minute EEGs",
+    "Primary outcome: death at 6 months",
+  ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 10 });
+  q(s, step === 1 ? "What do you think they found?" : "Three times more seizures found. Same survival", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Rossetti AO et al. Continuous vs routine electroencephalogram in critically ill adults with altered consciousness and no recent seizure: a multicenter randomized clinical trial. JAMA Neurol 2020;77:1225-32.");
+  s.addNotes(step === 1 ? "The only randomized trial of continuous EEG so far, led from Lausanne."
+    : "Mortality 89 of 182 with continuous EEG and 88 of 182 with routine EEG. Continuous EEG found more seizures and led to more antiseizure drug changes, but that didn't change survival or function at 6 months. Small, and many deaths were from the underlying disease. My take: where you can't get continuous EEG, two routine EEGs are a reasonable substitute; it doesn't mean the seizures don't matter.");
   return s;
 });
 // Salzburg criteria as a flowchart; hi = "possible" lights the path for 'EEG improves, the patient doesn't'
@@ -1418,6 +1513,57 @@ twoStep((step) => {
   src(s, "Devices in clinical use and trials; examples only.");
   s.addNotes("A 30-minute EEG in the lab samples a tiny part of someone's life. Patients count their seizures badly; a recorder under the scalp counts them for months.");
 }
+twoStep((step) => {
+  const s = slide("Responsive neurostimulation");
+  const r = pic(s, "rns-loop.png", 0.4, 1.3, 6.5, 3.25, "Simulated intracranial EEG: a rhythmic seizure starts, the device detects it, a short stimulation follows, and the background returns");
+  TL(s, "Simulated recording from an electrode on the seizure focus", r.x, r.y + r.h + 0.03, r.w, 0.35, { size: 14, i: true, color: GREY, align: "center" });
+  body(s, [
+    "191 adults with focal seizures that drugs didn't control",
+    "Electrodes on the focus, the device in the skull",
+    "Randomized to stimulation or sham for the blinded period",
+  ], { x: 0.4, y: 5.0, w: 6.5, h: 1.2, size: 16, gap: 4 });
+  TL(s, "Fewer seizures than before, %", 7.2, 1.25, 5.8, 0.5, { size: 18, color: GREY, align: "center" });
+  vbars(s, [
+    { label: "Sham, blinded", v: 17, show: step === 2, color: SLATE },
+    { label: "Stimulation, blinded", v: 38, show: step === 2 },
+    { label: "Stimulation at 9 years", v: 75, show: step === 2 }],
+    { x: 7.3, y: 2.1, w: 5.6, h: 3.2, max: 100 });
+  q(s, step === 1 ? "How much does it help?" : "38% fewer seizures, against 17% with sham. 75% fewer by 9 years", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Morrell MJ et al. Neurology 2011;77:1295-1304, PMID 21917777. Nair DR et al. Nine-year prospective efficacy and safety of brain-responsive neurostimulation for focal epilepsy. Neurology 2020;95:e1244-56, PMID 32690786. Trace simulated.");
+  s.addNotes(step === 1 ? "An EEG that reads itself and acts. The device watches the intracranial EEG all the time, and when it sees the pattern that starts this patient's seizures it delivers a short burst of current to the focus. FDA approved in 2013."
+    : "In the 12-week blinded period, seizures fell by a mean of 37.9% with stimulation and 17.3% with sham. In the open-label follow-up of 230 patients the median reduction kept growing: 75% at 9 years, and about a third had at least 90% fewer seizures. That last number has no control group, so part of it is selection and time. The bonus: years of intracranial EEG from people living their lives, which is where the next slide comes from.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("Can the EEG forecast a seizure?");
+  pic(s, step === 2 ? "forecast.png" : "forecast-q.png", 0.4, 1.2, 6.9, 5.0, "Two schematic panels. A: discharge rate rising and falling over weeks with seizures on the rising slope. B: a week of hourly risk lights in red, grey and blue", { left: true });
+  body(s, [
+    "A. Baud 2018: 37 patients with responsive stimulators. Discharges rise and fall over days to weeks; seizures cluster on the rising slope",
+    "B. Cook 2013: 15 patients with an implanted EEG and a handheld light: red for high risk, blue for low",
+  ], { x: 7.6, w: 5.4, y: 1.35, h: 4.6, size: 18, gap: 14 });
+  q(s, step === 1 ? "How many seizures came during a red light?" : "65% to 100%, depending on the patient", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Baud MO et al. Multi-day rhythms modulate seizure risk in epilepsy. Nat Commun 2018;9:88. Cook MJ et al. Lancet Neurol 2013;12:563-71. Panels are schematics.");
+  s.addNotes(step === 1 ? "The first in-human study of a seizure advisory system, from Melbourne. Electrodes under the skull, a device in the chest, and a handheld that showed red, white or blue."
+    : "In the 11 patients whose algorithm was good enough to switch on, 65% to 100% of seizures came while the light was red. The trouble is that the red light was on a lot of the time in some patients, and the device company folded. Baud's group then found, in years of RNS data, that discharges rise and fall over cycles of days to weeks, most often around 20 to 30 days, and seizures cluster on the rising slope. That makes forecasting a weather report: not when, but whether today is a high-risk day.");
+  return s;
+});
+twoStep((step) => {
+  const s = slide("EEG-guided anesthesia (ENGAGES)");
+  pairs(s, [
+    { label: "Delirium after surgery", a: { v: 23.0, text: "23.0%", show: step === 2 }, b: { v: 26.0, text: "26.0%", show: step === 2 } },
+    { label: "Dead at 30 days", a: { v: 3.1, text: "3.1%", show: step === 2 }, b: { v: 0.7, text: "0.7%", show: step === 2 } }],
+    { x: 0.8, y: 1.95, w: 7.2, h: 3.4, max: 30, names: ["Usual care", "EEG-guided"] });
+  body(s, [
+    "1,232 adults 60 and older having major surgery",
+    "Anesthetic turned down when a processed frontal EEG showed suppression",
+    "Primary outcome: delirium in the first 5 days",
+  ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 10 });
+  q(s, step === 1 ? "Did it prevent delirium?" : "No. Fewer deaths, but the trial wasn't built to show that", 6.25, { hl: step === 2, size: 22 });
+  src(s, "Wildes TS et al. Effect of electroencephalography-guided anesthetic administration on postoperative delirium among older adults undergoing major surgery: the ENGAGES randomized clinical trial. JAMA 2019;321:473-83.");
+  s.addNotes(step === 1 ? "St. Louis, Washington University. Earlier observational studies linked burst suppression under anesthesia to delirium afterward."
+    : "Delirium 157 of 604 (26.0%) guided vs 140 of 609 (23.0%) usual care. The guided group got less volatile anesthetic and had less suppression. 30-day deaths 4 vs 19, a secondary outcome the authors called unexpected; nobody should change practice on that. The idea that EEG suppression in the OR causes delirium wasn't supported, at least at this dose difference.");
+  return s;
+});
 {
   const s = slide("Berger's idea, 100 years later");
   const b = pic(s, "berger-1924-lab-w.jpg", 0.3, 1.5, 5.5, 4.2, "Watercolor of a 1920s laboratory in Jena: a man in a dark suit, seen from behind, at a string galvanometer with a photographic recording drum beside it");

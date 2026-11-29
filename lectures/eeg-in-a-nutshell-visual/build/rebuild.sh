@@ -5,7 +5,7 @@
 set -e
 export NODE_PATH=$PWD/node_modules SKILL=${SKILL:-/mnt/skills/public/pptx}
 python3 eeg_draw.py && python3 eeg_more.py && python3 eeg_illus.py >/dev/null
-python3 eeg_maps.py && python3 eeg_visual.py && python3 flatten.py >/dev/null
+python3 eeg_maps.py && python3 eeg_visual.py && python3 eeg_trials.py && python3 flatten.py >/dev/null
 node build.js "../EEG in a Nutshell (visual edition).pptx" - logo.png
 python3 fixppr.py "../EEG in a Nutshell (visual edition).pptx"
 # Georgia: LibreOffice substitutes a wider serif unless Georgia (or the metric-compatible Gelasio, aliased to Georgia in
