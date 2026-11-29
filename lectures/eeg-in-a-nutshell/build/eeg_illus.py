@@ -401,5 +401,24 @@ def caton():
     print("wrote caton-setup.png")
 
 
+def head_f7():
+    """Small head for the phase-reversal answer: the left temporal chain, F7 lit."""
+    fig = plt.figure(figsize=(4.2, 4.2), dpi=220)
+    ax = head_base(fig)
+    ax.set_xlim(-1.66, 1.66)
+    chain = ["Fp1", "F7", "T7", "P7", "O1"]
+    for a, b in zip(chain, chain[1:]):
+        ax.add_patch(FancyArrowPatch(E[a], E[b], arrowstyle="-|>", mutation_scale=17, lw=3.0, color="#1F4E79", shrinkA=16, shrinkB=16,
+                                     zorder=6.5, path_effects=[pe.withStroke(linewidth=6, foreground="#FFF8F0")]))
+    x, y = E["F7"]
+    for i in range(16):
+        ax.add_patch(Circle((x, y), 0.14 + 0.022 * i, facecolor="#C00000", edgecolor="none", alpha=0.045, zorder=6.6))
+    for n, (ex, ey) in E.items():
+        electrode(ax, ex, ey, n, r=0.105, mid=n.endswith("z"), fs=10.5)
+    ax.add_patch(Circle((x, y), 0.125, facecolor="none", edgecolor="#C00000", lw=2.6, zorder=8.5))
+    fig.savefig(os.path.join(OUT, "head-f7.png"), facecolor="white"); plt.close(fig)
+    print("wrote head-f7.png")
+
+
 if __name__ == "__main__":
-    head_1020(); head_banana(); dipole(); caton()
+    head_1020(); head_banana(); dipole(); caton(); head_f7()
