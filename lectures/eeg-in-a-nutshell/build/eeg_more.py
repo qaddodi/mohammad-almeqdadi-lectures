@@ -341,7 +341,82 @@ def icu_crop():
     print("wrote icu-bed.jpg")
 
 
+def course_61m():
+    """His week on one page: drugs, mental status, labs and EEG against days 0 to 5."""
+    NAVY, GR, ORG, TEAL = "#1F4E79", "#7F7F7F", "#D9730D", "#1B7F8E"
+    fig = plt.figure(figsize=(12, 6.2))
+    L, R = 0.2, 0.97
+    rows = [("Drugs", 0.74, 0.20), ("Mental status", 0.47, 0.24), ("Labs", 0.23, 0.20), ("EEG", 0.09, 0.09)]
+    axs = {}
+    for name, y, h in rows:
+        ax = fig.add_axes([L, y, R - L, h]); ax.set_xlim(-0.3, 5.3)
+        for sp in ax.spines.values(): sp.set_visible(False)
+        ax.set_yticks([]); ax.set_xticks([])
+        for d in range(6): ax.axvline(d, color="#E4E4E4", lw=1, zorder=0)
+        fig.text(0.02, y + h / 2, name, ha="left", va="center", fontsize=17, fontweight="bold", color="#3A3A3A")
+        axs[name] = ax
+    # day axis at the bottom
+    ax = axs["EEG"]; ax.set_xticks(range(6)); ax.set_xticklabels([f"Day {d}" for d in range(6)], fontsize=14)
+    ax.tick_params(length=0, pad=8)
+    # drugs
+    ax = axs["Drugs"]; ax.set_ylim(0, 3.2)
+    def bar(x0, x1, y, col, label):
+        ax.add_patch(FancyBboxPatch((x0, y - 0.32), x1 - x0, 0.64, boxstyle="round,pad=0,rounding_size=0.12", fc=col, ec="none", alpha=0.9))
+        ax.text(x0 + 0.08, y, label, ha="left", va="center", fontsize=13, color="white", fontweight="bold")
+    bar(0, 3, 2.6, "#B03A2E", "Cefepime 2 g q8h (CrCl about 25)")
+    bar(3, 5.2, 2.6, "#7F7F7F", "Meropenem, renal dose")
+    bar(3, 5.2, 1.6, "#5B7DB1", "Levetiracetam")
+    bar(0, 5.2, 0.6, "#A6A6A6", "Lactulose, rifaximin, albumin")
+    # mental status
+    ax = axs["Mental status"]; ax.set_ylim(-0.6, 3.3)
+    xs = np.array([0, 1, 2, 3, 4, 5]); ys = np.array([2.0, 1.6, 1.0, 0.4, 1.6, 2.8])
+    xx = np.linspace(0, 5, 300); yy = np.interp(xx, xs, ys)
+    from scipy.ndimage import gaussian_filter1d
+    yy = gaussian_filter1d(yy, 12, mode="nearest")
+    ax.fill_between(xx, -0.6, yy, color=NAVY, alpha=0.12, lw=0)
+    ax.plot(xx, yy, color=NAVY, lw=3)
+    for d, txt, dy, ha in [(0, "Confused, asterixis", 0.35, "left"), (3, "Opens eyes to voice, myoclonus", -0.55, "center"), (5, "Awake, follows commands", 0.3, "right")]:
+        yv = np.interp(d, xx, yy)
+        ax.plot(d, yv, "o", ms=10, mfc="white", mec=NAVY, mew=2.5, zorder=5)
+        ax.text(d + (0.06 if ha == "left" else -0.06 if ha == "right" else 0), yv + dy, txt, ha=ha, va="center", fontsize=14, color=NAVY,
+                path_effects=[pe.withStroke(linewidth=4, foreground="white")])
+    # labs
+    ax = axs["Labs"]; ax.set_ylim(0, 3)
+    for y, name, vals, unit in [(2.2, "Ammonia", [92, 88, 85], "µmol/L"), (0.8, "Creatinine", [2.9, 3.4, 3.1], "mg/dL")]:
+        ax.plot([0, 3, 5], [y] * 3, color="#D0D0D0", lw=2, zorder=1)
+        for d, v in zip([0, 3, 5], vals):
+            ax.text(d, y, f"{v}", ha="center", va="center", fontsize=15, fontweight="bold", color="#3A3A3A",
+                    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#BFBFBF"))
+        ax.text(1.5, y + 0.42, f"{name}, {unit}", ha="center", va="bottom", fontsize=12, color="#595959")
+    # EEG
+    ax = axs["EEG"]; ax.set_ylim(0, 1)
+    for d, txt, col in [(3, "GPDs with triphasic shape", "#C00000"), (5, "Slowing, no GPDs", TEAL)]:
+        ax.plot(d, 0.5, "D", ms=11, color=col)
+        ax.text(d - 0.1, 0.5, txt, ha="right", va="center", fontsize=14, color=col, fontweight="bold")
+    save(fig, "course-61m.png"); plt.close(fig)
+
+
+def band_ruler():
+    """Frequency ruler for the band reveal: each band holds one second of its own rhythm."""
+    fig = plt.figure(figsize=(12, 1.9))
+    ax = fig.add_axes([0.02, 0.3, 0.96, 0.68]); ax.axis("off")
+    ax.set_xlim(0, 26); ax.set_ylim(-0.75, 1.45)
+    bands = [("Delta", 0.0, 4.0, 2.0, "#DCE6F1"), ("Theta", 4.0, 8.0, 6.0, "#B8CCE4"), ("Alpha", 8.0, 13.0, 10.0, "#8DB3E2"), ("Beta", 13.0, 26.0, 20.0, "#5B7DB1")]
+    for name, a, b, f, col in bands:
+        ax.add_patch(Rectangle((a, 0), b - a, 1.0, fc=col, ec="white", lw=3))
+        tt = np.linspace(0, 1, 800)
+        xx = a + 0.25 + tt * (b - a - 0.5)
+        ax.plot(xx, 0.36 + 0.17 * np.sin(2 * np.pi * f * tt), color="#1F2A36" if name != "Beta" else "white", lw=1.4)
+        ax.text((a + b) / 2, 0.8, name, ha="center", va="center", fontsize=17, fontweight="bold", color="#1F2A36" if name != "Beta" else "white")
+    for hz in [0, 4, 8, 13]:
+        ax.plot([hz, hz], [-0.05, -0.2], color="#3A3A3A", lw=1.5)
+        ax.text(hz, -0.45, f"{hz}", ha="center", va="center", fontsize=14, color="#3A3A3A")
+    ax.text(25.9, -0.45, "Hz", ha="right", va="center", fontsize=14, color="#3A3A3A")
+    ax.text(0.0, 1.25, "One second of each", ha="left", va="center", fontsize=13, color="#595959", style="italic")
+    fig.savefig(os.path.join(OUT, "band-ruler.png"), dpi=200, facecolor="white", bbox_inches="tight", pad_inches=0.05); plt.close(fig)
+
+
 if __name__ == "__main__":
     day3_zoom(); lev_trial(); day3_vs_day5(); reading_steps(); percussion(); gpd_strip(); criteria_ruler()
-    he_strips(); covert_spectra(); f24_hour6(); pres(); alpha_strip(); flame_raw(); icu_crop()
+    he_strips(); covert_spectra(); f24_hour6(); pres(); alpha_strip(); flame_raw(); icu_crop(); course_61m(); band_ruler()
     shrink()

@@ -698,7 +698,7 @@ twoStep((step) => {
     { y: "1934", t: "Adrian and Matthews, Cambridge, confirm the 'Berger rhythm' over the occipital lobes", img: "alpha-strip.png", alt: "Drawn alpha rhythm that stops when the eyes open" },
     { y: "1935", t: "Gibbs, Davis and Lennox, Boston: the EEG in epilepsy", img: "gibbs-1935-title.png", alt: "Title block of Gibbs, Davis and Lennox 1935" },
     { y: "1958", t: "Jasper: the 10-20 electrode system", img: "head-1020.png", alt: "Head with the 10-20 electrode positions" },
-    { y: "1990s", t: "Paper and ink pens give way to digital EEG and video", img: "divider-history.jpg", alt: "Watercolor of fan-fold EEG paper and ink pens" },
+    { y: "1990s", t: "Paper and ink pens give way to digital EEG and video", img: "history-paper.jpg", alt: "Watercolor of fan-fold EEG paper and ink pens" },
   ];
   const x0 = 0.6, step = (W - 1.2) / items.length, ly = 1.95;
   s.addShape(pres.shapes.LINE, { x: x0, y: ly, w: W - 1.2, h: 0, line: { color: "595959", width: 2 } });
@@ -706,8 +706,8 @@ twoStep((step) => {
     const cx = x0 + step * (i + 0.5);
     s.addShape(pres.shapes.OVAL, { x: cx - 0.09, y: ly - 0.09, w: 0.18, h: 0.18, fill: { color: NAVY }, line: { color: NAVY, width: 1 } });
     s.addText(it.y, { x: cx - step / 2, y: 1.2, w: step, h: 0.6, fontFace: "Georgia", fontSize: 26, bold: true, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
-    pic(s, it.img, cx - step / 2 + 0.15, 2.25, step - 0.3, 2.4, it.alt);
-    s.addText(it.t, { x: cx - step / 2 + 0.1, y: 4.85, w: step - 0.2, h: 1.9, fontFace: "Georgia", fontSize: 17, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
+    pic(s, it.img, cx - step / 2 + 0.1, 2.2, step - 0.2, 2.75, it.alt);
+    s.addText(it.t, { x: cx - step / 2 + 0.1, y: 5.15, w: step - 0.2, h: 1.6, fontFace: "Georgia", fontSize: 17, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
   });
   src(s, "Adrian ED, Matthews BHC. Brain 1934;57:355-85 (rhythm redrawn). Gibbs FA, Davis H, Lennox WG. Arch Neurol Psychiatry 1935;34:1133-48. Jasper HH. Electroencephalogr Clin Neurophysiol 1958;10:371-5.");
   s.addNotes("Berger's work was taken seriously only when Lord Adrian, already a Nobel laureate, reproduced it in Cambridge in 1934, on himself: the rhythm stopped when he opened his eyes. A year later Gibbs, Davis and Lennox at Harvard and Boston City Hospital recorded the EEG during seizures; we'll see what they found later. Jasper's 10-20 system in 1958 meant a recording in Montreal could be read in Boston. Paper EEG ran at 30 mm/s, which is why we still read 10-second pages.");
@@ -729,6 +729,17 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
   ], { x: 8.05, w: 4.95, y: 1.35, h: 5.5, size: 18, gap: 10 });
   src(s, "Tao JX et al. Intracranial EEG substrates of scalp EEG interictal spikes. Epilepsia 2005;46:669-76.");
   s.addNotes("Excitatory input on the apical dendrites near the surface makes the surface negative and the deep end positive: a dipole. Thousands of these in parallel add up. In Tao's intracranial study, about 90% of cortical spikes with a source area over 10 cm² showed on the scalp, and very few small ones did; 6 cm² is about the lower limit. That's why a normal scalp EEG doesn't rule out epilepsy, and why mesial temporal and deep foci can hide.");
+}
+{
+  const s = slide("How much cortex it takes");
+  pic(s, "cortex-patch.png", 0.4, 1.3, 8.6, 4.6, "Two drawings side by side: a small patch of active cortex under the skull gives a flat scalp trace; a large patch gives a spike");
+  body(s, [
+    "Below about 6 cm², almost nothing reaches the scalp",
+    "Above 10 cm², about 90% of spikes do",
+    "A normal routine EEG doesn't rule out epilepsy",
+  ], { x: 9.3, w: 3.75, y: 1.6, h: 4.6, size: 19, gap: 14 });
+  src(s, "Tao JX et al. Intracranial EEG substrates of scalp EEG interictal spikes. Epilepsia 2005;46:669-76. Drawn for this talk.");
+  s.addNotes("Tao recorded scalp and subdural electrodes at the same time. Cortical spikes that involved less than about 6 cm² were almost never seen on the scalp; above 10 cm², about 90% were. One routine EEG catches about half of people with epilepsy; repeat studies and sleep raise the yield.");
 }
 {
   const s = slide("The 10-20 system");
@@ -771,9 +782,22 @@ twoStep((step) => {
     : "Fp1-F7 goes down, F7-T7 goes up. Both channels contain F7, once as the second electrode and once as the first. When the deflections point toward each other, the electrode they share is the most negative: that's where the spike is. If the deflections at the ends of a chain are biggest and nothing reverses, the maximum is at the end of the chain, and you need a referential montage.");
   return s;
 });
+{
+  const s = slide("Why they point at each other");
+  pic(s, "chain-profile.png", 0.5, 1.15, 6.9, 5.8, "Profile of how negative each electrode in the left temporal chain is, peaking at F7, with an arrow for each bipolar channel");
+  body(s, [
+    "Each channel shows the first electrode minus the second",
+    "Fp1-F7: -35 minus -100 is positive, so it goes down",
+    "F7-T7: -100 minus -40 is negative, so it goes up",
+    "The electrode the two channels share is the most negative one",
+  ], { x: 7.8, w: 5.2, y: 1.5, h: 5.0, size: 19, gap: 14 });
+  src(s, DRAWN);
+  s.addNotes("The arithmetic behind the phase reversal. Negative is up by convention. The voltages are made up but the shape is the usual one: the field falls off with distance from the source. T7-P7 and P7-O1 still deflect a little because T7 is more negative than P7. If the biggest value were at Fp1 or O1, nothing would reverse; the end channel would just be the biggest.");
+}
 twoStep((step) => {
   const s = slide("Name the band");
-  const r = pic(s, "bands-strips.png", 1.6, 1.2, 8.0, 5.2, "Four three-second single-channel strips of different frequencies, gray line every second");
+  const r = pic(s, "bands-strips.png", 1.6, 1.2, 8.0, step === 2 ? 4.3 : 5.2, "Four three-second single-channel strips of different frequencies, gray line every second");
+  if (step === 2) pic(s, "band-ruler.png", 1.6, 5.75, 8.0, 1.0, "Frequency ruler from 0 to 26 Hz: delta below 4, theta 4 to 7, alpha 8 to 13, beta above 13, each with a sample wave");
   const names = [["Alpha", "8 to 13 Hz"], ["Delta", "<4 Hz"], ["Beta", ">13 Hz"], ["Theta", "4 to 7 Hz"]];
   names.forEach((nm, i) => {
     const y = r.y + (r.h / 4) * i;
@@ -1096,9 +1120,9 @@ twoStep((step) => {
     pic(s, "eeg-61m-lev.png", 0.6, 1.15, W - 1.2, 4.9, "Two 8-channel pages: before, with periodic discharges, and 15 minutes after IV levetiracetam, with only slow background");
     q(s, "An hour later he is no more awake. What do you call this?", 6.25, { size: 22 });
   } else {
-    pic(s, "eeg-61m-lev.png", 0.3, 1.2, 5.6, 5.0, "The same two pages, smaller");
-    salzburg(s, 6.1, 1.3, 6.9, 4.6, "possible");
-    q(s, "Possible NCSE", 6.15, { x: 6.1, w: 6.9, hl: true, size: 24 });
+    pic(s, "eeg-61m-lev.png", 0.3, 2.0, 5.0, 3.0, "The same two pages, smaller");
+    salzburg(s, 5.5, 1.25, 7.6, 4.8, "possible");
+    q(s, "Possible NCSE", 6.2, { x: 5.5, w: 7.6, hl: true, size: 24 });
   }
   src(s, DRAWN + " Leitinger M et al. Lancet Neurol 2016;15:1054-62.");
   s.addNotes(step === 1 ? "Same 8 channels, before and after."
@@ -1125,6 +1149,12 @@ twoStep((step) => {
     : "He woke up over 48 hours with almost the same ammonia and kidney function. The EEG still shows mild to moderate generalized slowing, which is what you expect with cirrhosis and some HE. This was cefepime neurotoxicity on top of HE.");
   return s;
 });
+{
+  const s = slide("His week");
+  pic(s, "course-61m.png", 0.4, 1.2, W - 0.8, 5.6, "Days 0 to 5 on one chart: cefepime until day 3, then meropenem and levetiracetam; mental status worst on day 3 and awake by day 5; ammonia 92, 88, 85; creatinine 2.9, 3.4, 3.1; EEG GPDs on day 3, slowing without GPDs on day 5");
+  src(s, "Case course drawn for this talk.");
+  s.addNotes("The whole case on one page. The ammonia barely moved and the creatinine was about the same on day 5 as on day 3. What changed was the cefepime. The EEG followed the drug, and so did he.");
+}
 twoStep((step) => {
   const s = slide("Grading HE on the EEG");
   const r = pic(s, "he-strips.png", 1.2, 1.25, 6.6, 4.6, "Four unlabeled 4-second strips, one per grade of hepatic encephalopathy, shown out of order");
@@ -1235,10 +1265,10 @@ twoStep((step) => {
     pic(s, "spectrogram.png", 0.6, 1.2, W - 1.2, 4.7, "Four-hour EEG spectrogram");
     q(s, "What happened?", 6.2);
   } else {
-    pic(s, "spectrogram-hl.png", 0.3, 1.2, 8.6, 3.9, "The same spectrogram with each seizure bracketed and the treatment at hour 2.5 marked");
+    pic(s, "spectrogram-hl.png", 0.3, 1.2, 8.6, 3.9, "The same spectrogram with each seizure bracketed and the treatment marked");
     const r = pic(s, "flame-raw.png", 9.1, 1.3, 4.0, 3.3, "Ten seconds of raw EEG from the left temporal chain during one seizure");
     CAP(s, "One flame on the raw EEG", r.x - 0.2, r.y + r.h + 0.05, r.w + 0.4);
-    q(s, "Eleven seizures in 2.5 hours, then none after treatment", 5.6, { hl: true, size: 22 });
+    q(s, "Eleven seizures before treatment, none after", 5.6, { hl: true, size: 22 });
   }
   src(s, "Illustrative spectrogram and page drawn for this talk (simulated).");
   s.addNotes(step === 1 ? "A spectrogram from the left hemisphere: time across, frequency up, power as color."

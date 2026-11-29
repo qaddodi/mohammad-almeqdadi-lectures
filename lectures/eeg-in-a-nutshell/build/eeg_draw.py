@@ -472,7 +472,7 @@ def acns_examples():
 
 
 def spectrogram():
-    """Four hours of left-hemisphere spectrogram: repeated seizures (flames) that stop after treatment at hour 2.5."""
+    """Four hours of left-hemisphere spectrogram: repeated seizures (flames) that stop after treatment at hour 2.4."""
     r = rng(71)
     cols = np.arange(0, 240, 0.25)  # 15-s columns
     f = np.linspace(0.5, 20, 80)
@@ -491,7 +491,7 @@ def spectrogram():
         P[:, post] *= 0.72
     P = np.log10(P)
     from matplotlib.colors import LinearSegmentedColormap
-    cm = LinearSegmentedColormap.from_list("calm", ["#FFFFFF", "#9DB4CA", "#2E7D8C", "#1F4E79", "#C08A3E", "#C00000"])
+    cm = LinearSegmentedColormap.from_list("qeeg", ["#0B1F4B", "#1F5FA8", "#2CA6C9", "#6CC24A", "#F2D43D", "#E8822A", "#C00000"])
     fig = plt.figure(figsize=(12, 4.6), dpi=200)
     ax = fig.add_axes([0.06, 0.15, 0.85, 0.68])
     im = ax.imshow(P, aspect="auto", origin="lower", extent=[0, 4, f[0], f[-1]], cmap=cm, vmin=np.percentile(P, 3), vmax=np.percentile(P, 99.7), interpolation="bilinear")
@@ -512,8 +512,8 @@ def spectrogram():
         x0, x1 = s0 / 60, (s0 + 2.5) / 60
         ax.plot([x0, x0, x1, x1], [20.6, 21.3, 21.3, 20.6], color=RED, lw=1.6, clip_on=False)
     ax.text(min(sz) / 60, 22.0, "Seizures", color=RED, fontsize=15, fontweight="bold", ha="left", va="bottom", clip_on=False)
-    ax.axvline(2.5, color="black", lw=1.6, ls=(0, (5, 3)))
-    ax.text(2.53, 22.0, "Treatment, hour 2.5", color="black", fontsize=15, fontweight="bold", ha="left", va="bottom", clip_on=False)
+    ax.axvline(2.4, color="black", lw=1.6, ls=(0, (5, 3)))
+    ax.text(2.43, 22.0, "Treatment", color="black", fontsize=15, fontweight="bold", ha="left", va="bottom", clip_on=False)
     fig.savefig(os.path.join(OUT, "spectrogram-hl.png"), facecolor="white"); plt.close(fig)
     print("wrote spectrogram.png; seizures start at minutes", [int(x) for x in sz])
 

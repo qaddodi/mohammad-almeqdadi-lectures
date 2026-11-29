@@ -420,5 +420,88 @@ def head_f7():
     print("wrote head-f7.png")
 
 
+def cortex_patch():
+    """Two views of the cortical surface from above, a small and a large patch firing, with what the scalp electrode records over each."""
+    fig = plt.figure(figsize=(12, 6.2), dpi=200)
+    r = np.random.default_rng(5)
+    for k, (rad, area, spike_amp) in enumerate(((0.38, "About 2 cm²", 0.0), (1.05, "About 10 cm²", 1.0))):
+        ax = fig.add_axes([0.02 + 0.5 * k, 0.0, 0.46, 1.0]); ax.set_xlim(-2.6, 2.6); ax.set_ylim(-2.75, 3.6); ax.set_aspect("equal"); ax.axis("off")
+        # the cortical sheet, seen from above: an oval of folded gyri
+        sheet = Ellipse((0, -0.75), 4.8, 2.6, facecolor="none", edgecolor="#9C6E6E", lw=1.4, zorder=3)
+        ax.add_patch(sheet)
+        grad(ax, sheet, (-2.4, 2.4, -2.05, 0.55), lambda X, Y: 0.15 + 0.7 * np.hypot(X / 2.4, (Y + 0.75) / 1.3), ["#F1DCDC", "#E3C1C3", "#C99A9F"], 1)
+        rr = np.random.default_rng(12)
+        for j in range(15):  # sulci: wandering darker lines
+            x0, y0 = rr.uniform(-2.0, 2.0), rr.uniform(-1.8, 0.3)
+            ang = rr.uniform(0, np.pi); L = rr.uniform(0.6, 1.5)
+            t = np.linspace(0, 1, 60)
+            xs = x0 + L * t * np.cos(ang) + 0.12 * np.sin(t * 9 + j)
+            ys = y0 + 0.5 * L * t * np.sin(ang) + 0.08 * np.cos(t * 7 + j)
+            line, = ax.plot(xs, ys, color="#A87479", lw=2.2, alpha=0.55, solid_capstyle="round", zorder=2)
+            line.set_clip_path(sheet)
+            line2, = ax.plot(xs + 0.03, ys - 0.03, color="#F7E8E8", lw=1.0, alpha=0.7, solid_capstyle="round", zorder=2.1)
+            line2.set_clip_path(sheet)
+        # firing patch: a red glow
+        for i in range(22):
+            g = Ellipse((0.1, -0.7), 2 * rad * (1 + 0.035 * i), rad * (1 + 0.035 * i), facecolor="#C00000", edgecolor="none", alpha=0.05, zorder=2.5)
+            ax.add_patch(g); g.set_clip_path(sheet)
+        ax.add_patch(Ellipse((0.1, -0.7), 2 * rad, rad, facecolor="none", edgecolor="#C00000", lw=1.8, ls=(0, (4, 2)), zorder=3.2))
+        ax.text(0.1, -2.15, area + " firing together", ha="center", va="top", fontsize=19, fontweight="bold", color="#C00000")
+        # scalp and skull layers above, drawn as a thin slab, and the electrode
+        slab = Rectangle((-0.9, 0.85), 2.0, 0.42, facecolor="none", edgecolor="#B8A27A", lw=1.0, zorder=3)
+        ax.add_patch(slab)
+        grad(ax, slab, (-0.9, 1.1, 0.85, 1.27), lambda X, Y: (Y - 0.85) / 0.42, ["#E6D8B9", "#F3DCC9"], 2)
+        ax.text(1.2, 1.06, "Skull and scalp", ha="left", va="center", fontsize=14, color="#6B5444", style="italic")
+        ax.plot([0.1, 0.1], [0.6, 0.83], color="#9C8C7C", lw=1.0, ls=(0, (2, 2)))
+        electrode(ax, 0.1, 1.48, "", r=0.2)
+        # the trace the electrode records
+        t = np.linspace(0, 2, 600)
+        y = 0.04 * np.sin(2 * np.pi * 9 * t + 1) + 0.03 * r.standard_normal(600).cumsum() * 0.05
+        y = y - y.mean()
+        sp = spike_amp * (0.62 * np.exp(-((t - 1.0) ** 2) / (2 * 0.012 ** 2)) - 0.2 * np.exp(-((t - 1.16) ** 2) / (2 * 0.06 ** 2)))
+        ax.plot(-1.9 + 1.9 * t, 2.55 + y + sp, color="black", lw=1.6, zorder=4)
+        ax.plot([0.1, 0.1], [1.7, 2.25], color="#2E5E8C", lw=2.2, zorder=3)
+        ax.text(0.1, 3.45, "A spike on the scalp" if spike_amp else "Nothing on the scalp", ha="center", va="top", fontsize=19,
+                fontweight="bold", color="black")
+    fig.savefig(os.path.join(OUT, "cortex-patch.png"), facecolor="white"); plt.close(fig)
+    print("wrote cortex-patch.png")
+
+
+def chain_profile():
+    """Why the deflections point at each other: how negative each electrode is, and what each bipolar channel shows."""
+    names = ["Fp1", "F7", "T7", "P7", "O1"]
+    v = np.array([-35, -100, -40, -8, -2])  # µV at each electrode, maximum at F7
+    S = 2.4  # spacing between electrodes
+    fig = plt.figure(figsize=(12, 7.4), dpi=200)
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0]); ax.set_aspect("equal"); ax.axis("off")
+    xs = np.arange(5) * S
+    xx = np.linspace(0, 4 * S, 400)
+    prof = np.interp(xx, xs, -v) / 100 * 2.2
+    poly = Polygon(np.c_[np.r_[xx, xx[::-1]], np.r_[0.35 + prof, np.full_like(xx, 0.35)]], closed=True, facecolor="none", edgecolor="#1F4E79", lw=2.2, zorder=3)
+    ax.add_patch(poly)
+    grad(ax, poly, (-0.6, 4 * S + 0.6, 0.35, 2.6), lambda X, Y: (Y - 0.35) / 2.2, ["#E3EDF6", "#7FA8CF", "#1F4E79"], 2)
+    for x, n, val in zip(xs, names, v):
+        electrode(ax, x, 0.0, n, r=0.34, fs=15)
+        ax.text(x + (0.2 if n not in ("F7", "Fp1") else 0), 0.75 - val / 100 * 2.2, f"{val} µV", ha="left" if n not in ("F7", "Fp1") else "center", va="bottom",
+                fontsize=16, color="#1F4E79", fontweight="bold", path_effects=[pe.withStroke(linewidth=4, foreground="white")], zorder=5)
+    ax.text(-0.6, 3.8, "How negative each electrode is (negative drawn up)", ha="left", va="center", fontsize=17, color="#3A3A3A")
+    ax.text(-0.6, -1.0, "Each channel is the first electrode minus the second; a positive result is drawn down", ha="left", va="center", fontsize=17, color="#3A3A3A")
+    for i in range(4):
+        d = v[i] - v[i + 1]
+        cx = (i + 0.5) * S
+        y0 = -3.1
+        h = -d / 100 * 1.6
+        col = "#C00000" if i < 2 else "#7F7F7F"
+        if abs(h) > 0.15:
+            ax.add_patch(FancyArrowPatch((cx, y0), (cx, y0 + h), arrowstyle="-|>", mutation_scale=26, lw=3.6, color=col, zorder=4))
+        else:
+            ax.add_patch(Circle((cx, y0), 0.07, color=col))
+        ax.text(cx, -4.75, f"{names[i]}-{names[i + 1]}", ha="center", va="center", fontsize=18, fontweight="bold")
+        ax.text(cx, -5.3, f"{v[i]} − ({v[i + 1]}) = {d:+d}", ha="center", va="center", fontsize=14, color="#595959")
+    ax.text(1.0 * S, -1.75, "Fp1-F7 down, F7-T7 up: they point at F7", ha="center", va="center", fontsize=18, fontweight="bold", color="#C00000")
+    ax.set_xlim(-0.8, 4 * S + 0.8); ax.set_ylim(-5.7, 4.1)
+    fig.savefig(os.path.join(OUT, "chain-profile.png"), facecolor="white", bbox_inches="tight", pad_inches=0.1); plt.close(fig)
+    print("wrote chain-profile.png")
+
 if __name__ == "__main__":
-    head_1020(); head_banana(); dipole(); caton(); head_f7()
+    head_1020(); head_banana(); dipole(); caton(); head_f7(); cortex_patch(); chain_profile()
