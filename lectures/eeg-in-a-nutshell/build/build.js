@@ -347,12 +347,18 @@ function divider(title, sub, img) {
 function bgDivider(title, sub, file, alt, side = "left") {
   const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
   s.addImage({ path: path.join(IMG, file), x: -0.05, y: 0, w: 13.43, h: 7.5, altText: alt });
-  const tx = side === "left" ? 0.6 : 7.1, tw = 5.7;
+  const tx = side === "left" ? 0.5 : 7.35, tw = side === "left" ? 5.9 : 5.6;
+  // a soft paper-coloured panel sized to the words, so they stay readable where the picture runs under them
+  const tl = Math.max(1, Math.ceil((textW(title, 42) * 1.2) / (tw - 0.3)));
+  const sl = sub ? Math.max(1, Math.ceil((textW(sub, 22) * 1.2) / (tw - 0.3))) : 0;
+  const py = 3.6 - tl * 0.72 - 0.25, ph = 3.8 + sl * 0.38 + 0.3 - py;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: tx - 0.1, y: py, w: tw + 0.2, h: ph, rectRadius: 0.15,
+    fill: { color: "FBF7EF", transparency: 18 }, line: { type: "none" }, objectName: "Panel" });
   // bottom-anchored so a two-line title grows upward instead of into the subtitle
-  s.addText(title, { x: tx, y: 1.55, w: tw, h: 2.2, fontFace: "Georgia", fontSize: 48, align: "center", valign: "bottom",
-    color: "000000", isTextBox: true, margin: 0 });
-  if (sub) s.addText(sub, { x: tx, y: 3.75, w: tw, h: 0.6, fontFace: "Georgia", fontSize: 24, align: "center",
-    color: "595959", isTextBox: true, margin: 0 });
+  s.addText(title, { x: tx, y: 1.0, w: tw, h: 2.6, fontFace: "Georgia", fontSize: 42, align: "center", valign: "bottom",
+    color: "000000", isTextBox: true, margin: 0, lineSpacingMultiple: 0.95 });
+  if (sub) s.addText(sub, { x: tx, y: 3.8, w: tw, h: 1.2, fontFace: "Georgia", fontSize: 22, align: "center", valign: "top",
+    color: "404040", isTextBox: true, margin: 0 });
   return s;
 }
 
@@ -510,11 +516,13 @@ function patientPage(title, sub, file, alt, side, notes) {
 const TL = (s, t, x, y, w, h, o = {}) => s.addText(t, { x, y, w, h, fontFace: "Georgia", fontSize: o.size || 20, bold: !!o.b, italic: !!o.i,
   align: o.align || "left", valign: o.valign || "top", color: o.color || "000000", highlight: o.hl ? HL : undefined, isTextBox: true, margin: 0 });
 const DRAWN = "Illustrative tracing drawn for this talk (simulated, longitudinal bipolar montage, negative up).";
+// On the answer slide, the same page with the finding shaded and drawn in colour (img/name-hl.png), if there is one
+const hlFile = (f) => (has(f.replace(".png", "-hl.png")) ? f.replace(".png", "-hl.png") : f);
 // Full-width EEG page with a question; the answer line replaces it on step 2
 function eegQ(title, file, qText, aText, notes, source, o = {}) {
   return twoStep((step) => {
     const s = slide(title);
-    pic(s, file, 0.6, 1.15, W - 1.2, o.h || 4.95, o.alt || "EEG page");
+    pic(s, step === 2 ? hlFile(file) : file, 0.6, 1.15, W - 1.2, o.h || 4.95, o.alt || "EEG page");
     q(s, step === 1 ? qText : aText, o.qy || 6.2, { hl: step === 2, size: o.size || (step === 2 && aText.length > 70 ? 19 : 22) });
     src(s, source || DRAWN);
     s.addNotes(Array.isArray(notes) ? notes[step - 1] : notes);
@@ -525,8 +533,8 @@ function eegQ(title, file, qText, aText, notes, source, o = {}) {
 function eegAB(title, fa, fb, qText, capA, capB, notes, source) {
   return twoStep((step) => {
     const s = slide(title);
-    const a = pic(s, fa, 0.35, 1.55, 6.25, 3.6, "EEG page A");
-    const b = pic(s, fb, 6.73, 1.55, 6.25, 3.6, "EEG page B");
+    const a = pic(s, step === 2 ? hlFile(fa) : fa, 0.35, 1.55, 6.25, 3.6, "EEG page A");
+    const b = pic(s, step === 2 ? hlFile(fb) : fb, 6.73, 1.55, 6.25, 3.6, "EEG page B");
     TL(s, "A", a.x, 1.15, 1, 0.4, { b: true, size: 22 });
     TL(s, "B", b.x, 1.15, 1, 0.4, { b: true, size: 22 });
     if (step === 1) q(s, qText, 5.75);
@@ -682,14 +690,14 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
   "The basics a neurologist takes for granted.");
 {
   const s = slide("What the scalp electrode sees");
-  pic(s, "dipole.png", 0.5, 1.25, 6.2, 5.5, "Diagram of scalp, skull, CSF and cortex with pyramidal neurons lined up under an electrode");
+  pic(s, "dipole.png", 0.35, 1.2, 7.5, 5.6, "Shaded cross-section: hair, scalp, skull, dura, CSF, cortex with pyramidal neurons lined up perpendicular to the surface, an electrode in gel on top");
   body(s, [
     "Summed postsynaptic potentials of pyramidal neurons, not action potentials",
     "They have to fire together, lined up perpendicular to the surface",
     "A spike needs about 10 cm² of cortex to show on the scalp",
     "Deep, small or tangential sources can be missed",
     "Skull and scalp smear the signal",
-  ], { x: 7.0, w: 5.9, y: 1.4, h: 5.4, size: 20, gap: 12 });
+  ], { x: 8.05, w: 4.95, y: 1.35, h: 5.5, size: 18, gap: 10 });
   src(s, "Tao JX et al. Intracranial EEG substrates of scalp EEG interictal spikes. Epilepsia 2005;46:669-76.");
   s.addNotes("Excitatory input on the apical dendrites near the surface makes the surface negative and the deep end positive: a dipole. Thousands of these in parallel add up. In Tao's intracranial study, about 90% of cortical spikes with a source area over 10 cm² showed on the scalp, and very few small ones did; 6 cm² is about the lower limit. That's why a normal scalp EEG doesn't rule out epilepsy, and why mesial temporal and deep foci can hide.");
 }
@@ -720,7 +728,7 @@ patientPage("Reading the page", "Where the signal comes from and how it gets on 
 }
 twoStep((step) => {
   const s = slide("Where is it coming from?");
-  const r = pic(s, "chain-phase-reversal.png", 1.2, 1.2, 8.0, 4.7, "Four channels of the left temporal chain with a sharp transient");
+  const r = pic(s, step === 2 ? "chain-phase-reversal-hl.png" : "chain-phase-reversal.png", 1.2, 1.2, 8.0, 4.7, "Four channels of the left temporal chain with a sharp transient");
   if (step === 1) q(s, "Which electrode?", 2.9, { x: 9.3, w: 3.6, h: 1.2 });
   else body(s, [
     { t: "F7", b: true, hl: true, nb: true, size: 30 },
@@ -784,7 +792,9 @@ patientPage("Reading it like a neurologist", "Slowing, spikes and the ICU patter
     ["3. Reactivity", "Eyes open, voice, pain", "Changes"],
     ["4. State", "Drowsy, sleep", "Vertex waves, spindles"],
     ["5. On top", "Slowing, spikes, periodic patterns", "None"]],
-    { x: 0.8, y: 1.5, w: W - 1.6, size: 20 });
+    { x: 0.5, y: 1.4, w: 7.9, size: 17 });
+  const r = pic(s, "eeg-normal-awake.png", 8.6, 1.4, 4.4, 3.2, "The healthy awake page from earlier, small");
+  CAP(s, "The healthy adult page from earlier", r.x, r.y + r.h + 0.05, r.w);
   q(s, "Then the report: normal or abnormal, and why", 5.7, { size: 22 });
   src(s, "Tatum WO et al. ACNS guideline 7: guidelines for EEG reporting. J Clin Neurophysiol 2016;33:328-32.");
   s.addNotes("This is how the neurologist reads a page. The background first, before anything superimposed catches your eye. A report that says 'diffuse slowing, no epileptiform discharges' is answering steps 1 and 5.");
@@ -841,11 +851,17 @@ twoStep((step) => {
   src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
   s.addNotes("Evolution means a change in frequency, location or morphology over time, not just waxing and waning. The ictal-interictal continuum is the gray zone: patterns that may be doing harm but don't meet seizure criteria. That's where the antiseizure drug trial comes in.");
 }
-eegQ("Which one is a seizure?", "iic-strips.png", "Which one is a seizure?",
-  "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is GPDs at 1 Hz",
-  ["Three single channels, 10 seconds each. A on top, C at the bottom.",
-    "A: periodic discharges at 1 Hz, steady: GPDs, not a seizure on its own. B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure. Count against the gray lines."],
-  DRAWN, { h: 4.9 });
+twoStep((step) => {
+  const s = slide("Which one is a seizure?");
+  const r = pic(s, step === 2 ? "iic-strips-hl.png" : "iic-strips.png", 1.3, 1.15, W - 1.9, 4.9, "Three single-channel 10-second strips, labeled A, B and C");
+  ["A", "B", "C"].forEach((L, i) => TL(s, L, 0.55, r.y + (r.h / 3) * i + r.h / 6 - 0.3, 0.6, 0.6, { b: true, size: 30, align: "center", valign: "middle" }));
+  q(s, step === 1 ? "A, B or C?" : "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is GPDs at 1 Hz",
+    6.2, { hl: step === 2, size: step === 2 ? 19 : 24 });
+  src(s, DRAWN + " Gray lines are 1 second apart.");
+  s.addNotes(step === 1 ? "Three single channels, 10 seconds each. Count the waves between two gray lines, and watch whether anything changes from left to right."
+    : "A: periodic discharges at 1 Hz, steady: GPDs, not a seizure on its own. B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure.");
+  return s;
+});
 eegQ("70F, not waking up after a fall", "eeg-seizure.png", "What's happening?",
   "Electrographic seizure, left temporal: rhythmic, builds up, slows and spreads",
   ["Subdural hematoma on the left, evacuated yesterday. She hasn't woken up. Nobody has seen her shake.",
@@ -957,7 +973,8 @@ twoStep((step) => {
     ["EEG", "GPDs with triphasic morphology, 1.5 to 2 Hz"],
     ["Ammonia", "88, on lactulose and rifaximin"]],
     { x: 0.6, y: 1.4, w: 7.6, size: 18 });
-  pic(s, "pocket-notebook.jpg", 8.7, 1.3, 4.2, 3.4, "Watercolor of a pocket notebook, a pen and a penlight");
+  const r = pic(s, "eeg-61m-day3-hl.png", 8.5, 1.4, 4.5, 2.6, "His day 3 EEG, small, with the discharges marked");
+  CAP(s, "His EEG, day 3", r.x, r.y + r.h + 0.05, r.w);
   if (step === 1) q(s, "What would you do?", 5.6);
   else body(s, [
     { t: "Stop cefepime. Meropenem, renally dosed", hl: true },
@@ -1066,6 +1083,7 @@ paperQ("SCORE-AI", "score-ai-2023.png", "Tveit J et al. Automated interpretation
       ["AUC by abnormality", "0.89 to 0.96"],
       ["Epileptiform or not, 60 video-EEG cases", { t: "88.3% accurate, similar to experts", b: true }]],
       { x: R.x, y: R.y + 0.4, w: R.w, size: 17, header: false });
+    pic(s, "score-ai-roc.png", 0.6, 2.85, 6.0, 4.0, "ROC curves from the SCORE-AI paper for the five categories");
   },
   "Tveit J et al. JAMA Neurol 2023;80:805-12. PMID 37338864.",
   ["A deep learning model that reads a whole routine EEG and sorts it: normal, or abnormal and which kind (epileptiform focal or generalized, nonepileptiform focal or diffuse).",
@@ -1075,7 +1093,7 @@ twoStep((step) => {
   if (has("sparcnet-2023.png")) shot(s, "sparcnet-2023.png", 0.6, 1.3, 5.2, 2.2, "Title block: Jing J et al. Neurology 2023");
   else holder(s, 0.6, 1.3, 5.2, 2.2, "Title block from the PDF: Jing J et al. Neurology 2023;100:e1750-62 (sparcnet-2023.png)");
   body(s, ["6,095 EEGs from 2,711 patients at MGH", "50,697 segments, each read by 20 experts", "Six classes: seizure, LPD, GPD, LRDA, GRDA, other"],
-    { x: 0.6, y: 3.8, w: 5.2, h: 2.8, size: 19, gap: 10 });
+    { x: 0.6, y: 2.55, w: 5.2, h: 2.8, size: 19, gap: 10 });
   TL(s, "Experts it outperformed, %", 6.2, 1.3, 6.8, 0.5, { size: 18, color: GREY, align: "center" });
   vbars(s, [
     { label: "Seizure", v: 45, show: step === 2 }, { label: "LPD", v: 20, show: step === 2, color: SLATE },

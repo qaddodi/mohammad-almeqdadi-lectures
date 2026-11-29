@@ -109,7 +109,8 @@ blink = lambda tt: gauss(tt, 0, 0.11)  # cornea positive: Fp goes positive
 
 
 def plot_page(pg, fname, channels=BANANA, w=12, h=5.6, ekg=False, gain=1.0, spacing=100, sec_lines=True,
-              scalebar=True, labels=True, xlim=None, lw=0.65, mark=None, highlight=None):
+              scalebar=True, labels=True, xlim=None, lw=0.65, mark=None, highlight=None, hl=None):
+    """hl: [(t0, t1, channel indices or "all", colour)]; writes a second copy, name-hl.png, with those marked."""
     chans = list(channels)
     rows = len(chans) + (1 if ekg else 0)
     fig = plt.figure(figsize=(w, h), dpi=200)
@@ -124,6 +125,7 @@ def plot_page(pg, fname, channels=BANANA, w=12, h=5.6, ekg=False, gain=1.0, spac
     if ekg:
         offs.append(y); y -= spacing
     t = pg.t
+    sigs = []
     if sec_lines:
         for s in range(int(t[-1]) + 1):
             ax.axvline(s, color="#C8C8C8", lw=0.6, zorder=0)
@@ -132,10 +134,12 @@ def plot_page(pg, fname, channels=BANANA, w=12, h=5.6, ekg=False, gain=1.0, spac
         col = "black"
         if highlight and i in highlight:
             col = highlight[i]
+        sigs.append(offs[i] - sig * gain)
         ax.plot(t, offs[i] - sig * gain, color=col, lw=lw, solid_joinstyle="round")
         if labels:
             ax.text(-0.012, offs[i], f"{a}-{b}" if b else a, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=10, color="black")
     if ekg:
+        sigs.append(offs[-1] + pg.ekg * gain)
         ax.plot(t, offs[-1] + pg.ekg * gain, color="black", lw=lw)
         if labels:
             ax.text(-0.012, offs[-1], "EKG", transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=10)
@@ -154,8 +158,26 @@ def plot_page(pg, fname, channels=BANANA, w=12, h=5.6, ekg=False, gain=1.0, spac
         ax.text(x0 + 0.5, yb - spacing * 0.08, "1 s", ha="center", va="top", fontsize=10)
         ax.text(x0 - 0.06, yb + 50, f"{int(round(bar))} µV", ha="right", va="center", fontsize=10)
     fig.savefig(os.path.join(OUT, fname), dpi=200, facecolor="white")
+    if hl:
+        mark_findings(ax, t, offs, sigs, hl, spacing, lw)
+        fig.savefig(os.path.join(OUT, fname.replace(".png", "-hl.png")), dpi=200, facecolor="white")
     plt.close(fig)
-    print("wrote", fname)
+    print("wrote", fname, "+ -hl" if hl else "")
+
+
+def mark_findings(ax, t, offs, sigs, hl, spacing, lw):
+    """Shade the finding and draw its traces in colour (for the answer slide only)."""
+    for t0, t1, chs, col in hl:
+        chs = list(range(len(sigs))) if chs == "all" else list(chs)
+        top = max(offs[i] for i in chs) + spacing * 0.62
+        bot = min(offs[i] for i in chs) - spacing * 0.62
+        ax.add_patch(FancyBboxPatch((t0, bot), t1 - t0, top - bot, boxstyle="round,pad=0,rounding_size=0.08",
+                                    mutation_aspect=spacing * 2.2, facecolor=col, alpha=0.11, edgecolor="none", zorder=0.5))
+        ax.add_patch(FancyBboxPatch((t0, bot), t1 - t0, top - bot, boxstyle="round,pad=0,rounding_size=0.08",
+                                    mutation_aspect=spacing * 2.2, facecolor="none", edgecolor=col, lw=1.5, alpha=0.9, zorder=3))
+        w = (t >= t0) & (t <= t1)
+        for i in chs:
+            ax.plot(t[w], sigs[i][w], color=col, lw=lw * 1.7, solid_joinstyle="round", zorder=2)
 
 
 # ------------------------------------------------------------------ pages
@@ -163,11 +185,12 @@ def case_day3(seed=12):
     """GPDs with triphasic morphology, 1.5-2 Hz, frontal maximum, anterior-posterior lag, slow background."""
     p = Page(seed=seed).background(theta=12, delta=14, beta=2)
     r = p.r
-    t0 = 0.35
+    t0 = 0.35; ts = []
     while t0 < 9.9:
         p.add(t0, triphasic, (0, 0.75), 0.95, r.uniform(130, 165), lag=0.045)
+        ts.append(t0)
         t0 += 1 / r.uniform(1.6, 1.9)
-    plot_page(p, "eeg-61m-day3.png")
+    plot_page(p, "eeg-61m-day3.png", hl=[(ts[3] - 0.12, ts[5] + 0.38, "all", "#C00000")])
     return p
 
 
@@ -190,7 +213,7 @@ def normal_awake(seed=2):
     # eye opening: Fp positive deflection, then a few small blinks
     p.add(5.5, lambda tt: 1 / (1 + np.exp(-tt / 0.05)) * np.exp(-np.clip(tt, 0, None) / 1.2), (0, 1.15), 0.32, 160)
     p.add(8.3, blink, (0, 1.15), 0.32, 130)
-    plot_page(p, "eeg-normal-awake.png")
+    plot_page(p, "eeg-normal-awake.png", hl=[(0.05, 5.5, [3, 7, 13, 17], "#1B7F8E"), (5.35, 6.5, [0, 4, 10, 14], "#D9730D"), (8.15, 8.85, [0, 4, 10, 14], "#D9730D")])
 
 
 def sleep_n2(seed=3):
@@ -200,7 +223,7 @@ def sleep_n2(seed=3):
     p.add(5.3, lambda tt: np.sin(2 * np.pi * 13 * tt) * gauss(tt, 0.45, 0.22), (0, 0.0), 0.36, 70)  # spindle after K
     p.add(7.6, lambda tt: np.sin(2 * np.pi * 13.5 * tt) * gauss(tt, 0.5, 0.25), (0, 0.0), 0.36, 75)
     p.add(2.6, lambda tt: np.sin(2 * np.pi * 12.5 * tt) * gauss(tt, 0.4, 0.2), (0, 0.0), 0.36, 60)
-    plot_page(p, "eeg-sleep-n2.png")
+    plot_page(p, "eeg-sleep-n2.png", hl=[(1.1, 1.6, [5, 6, 8, 9, 11, 12], "#7B4FA0"), (2.55, 3.45, [5, 6, 8, 9, 11, 12], "#1B7F8E"), (4.4, 5.25, [4, 5, 6, 8, 9, 10, 11, 12], "#D9730D"), (5.35, 6.25, [5, 6, 8, 9, 11, 12], "#1B7F8E"), (7.6, 8.6, [5, 6, 8, 9, 11, 12], "#1B7F8E")])
 
 
 def bands_strips():
@@ -227,7 +250,7 @@ def art_blink(seed=21):
     p = Page(seed=seed).background(alpha=10, beta=5, theta=3, delta=3)
     for t0 in (1.2, 3.9, 4.5, 7.8):
         p.add(t0, blink, (0, 1.15), 0.33, 170)
-    plot_page(p, "art-blink.png")
+    plot_page(p, "art-blink.png", hl=[(0.85, 1.6, [0, 4, 10, 14], "#D9730D"), (3.55, 4.9, [0, 4, 10, 14], "#D9730D"), (7.45, 8.2, [0, 4, 10, 14], "#D9730D")])
 
 
 def art_muscle(seed=22):
@@ -239,7 +262,7 @@ def art_muscle(seed=22):
     env = np.convolve(env, np.ones(10) / 10, mode="same")
     for name, s in (("F7", 1.0), ("T7", 1.0), ("F8", 1.0), ("T8", 0.9), ("Fp1", 0.4), ("Fp2", 0.4), ("P7", 0.35), ("P8", 0.35)):
         p.add_at(name, 32 * s * env * band(p.r, p.n, 30, 90))
-    plot_page(p, "art-muscle.png")
+    plot_page(p, "art-muscle.png", hl=[(0.45, 2.55, [0, 1, 2, 14, 15, 16], "#D9730D"), (3.95, 9.95, [0, 1, 2, 14, 15, 16], "#D9730D")])
 
 
 def art_ecg(seed=23):
@@ -252,7 +275,7 @@ def art_ecg(seed=23):
     for i, n in enumerate(NAMES):  # field across the head, left and back more
         x, y = E[n]
         p.V[i] += (-48 * x - 20 * y) * ek
-    plot_page(p, "art-ecg.png", ekg=True, h=5.9)
+    plot_page(p, "art-ecg.png", ekg=True, h=5.9, hl=[(b - 0.07, b + 0.07, "all", "#C00000") for b in beats])
 
 
 def art_60hz_pop(seed=24):
@@ -263,7 +286,7 @@ def art_60hz_pop(seed=24):
         tt = p.t - t0
         pop += np.where(tt >= 0, np.exp(-tt / 0.18), 0) * (1 - np.exp(-np.clip(tt, 0, None) / 0.004))
     p.add_at("P3", -170 * pop)
-    plot_page(p, "art-60hz-pop.png")
+    plot_page(p, "art-60hz-pop.png", hl=[(0.05, 9.95, [15, 16], "#D9730D"), (2.1, 2.9, [6, 7], "#C00000"), (6.8, 7.6, [6, 7], "#C00000")])
 
 
 def focal_slowing(seed=31):
@@ -271,7 +294,7 @@ def focal_slowing(seed=31):
     g = field((-0.95, 0.15), 0.38)
     p.V += np.outer(g, 42 * band(p.r, p.n, 0.8, 2.8))
     # fast activity lost on the left temporal side
-    plot_page(p, "eeg-focal-slowing.png")
+    plot_page(p, "eeg-focal-slowing.png", hl=[(0.05, 9.95, [0, 1, 2], "#D9730D")])
 
 
 def generalized_slowing(seed=32):
@@ -283,12 +306,12 @@ def spike_left_temporal(seed=33):
     p = Page(seed=seed).background(alpha=11, beta=4, theta=4, delta=3)
     for t0 in (1.7, 5.25, 8.4):
         p.add(t0, spike, (-0.86, 0.45), 0.33, 120)
-    plot_page(p, "eeg-spike-left-temporal.png")
+    plot_page(p, "eeg-spike-left-temporal.png", hl=[(t0 - 0.15, t0 + 0.4, [0, 1, 2], "#C00000") for t0 in (1.7, 5.25, 8.4)])
     # zoom: left temporal chain only, 2 s around the second spike
     q = Page(dur=2.0, seed=seed + 100).background(alpha=8, beta=3, theta=3, delta=2)
     q.add(1.0, spike, (-0.86, 0.45), 0.33, 120)
     plot_page(q, "chain-phase-reversal.png", channels=[("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")],
-              w=8, h=4.4, spacing=170, lw=1.3)
+              w=8, h=4.4, spacing=170, lw=1.3, hl=[(0.9, 1.25, [0, 1], "#C00000")])
 
 
 def spike_wave_3hz(seed=34):
@@ -299,7 +322,7 @@ def spike_wave_3hz(seed=34):
         sw = lambda tt: -0.9 * gauss(tt, 0, 0.014) + 0.35 * gauss(tt, 0.045, 0.025) - 1.0 * gauss(tt, 0.19, 0.06)
         p.add(t0, sw, (0, 0.7), 0.75, 330 * (1 - 0.2 * abs(t0 - 5) / 2.5))
         t0 += 1 / 3.1 + r.uniform(-0.005, 0.01) * (t0 - 2.6)
-    plot_page(p, "eeg-3hz-spike-wave.png")
+    plot_page(p, "eeg-3hz-spike-wave.png", hl=[(2.45, 7.6, "all", "#C00000")])
 
 
 def wicket(seed=35):
@@ -313,7 +336,7 @@ def wicket(seed=35):
             arc = np.where(s > 0, -np.abs(s) ** 0.4, 0.55 * np.abs(s) ** 1.4)
             return np.where(inside, arc * np.sin(np.pi * np.clip(tt / dur, 0, 1)), 0)
         p.add(t0, w, ctr, 0.33, 85)
-    plot_page(p, "eeg-wicket.png")
+    plot_page(p, "eeg-wicket.png", hl=[(0.9, 2.4, [0, 1, 2], "#1B7F8E"), (4.3, 5.6, [14, 15, 16], "#1B7F8E"), (7.2, 8.8, [0, 1, 2], "#1B7F8E")])
 
 
 def lpds(seed=41):
@@ -341,7 +364,7 @@ def seizure(seed=42):
         d = np.hypot(x + 0.9, y - 0.2)
         spread = np.exp(-d ** 2 / (2 * (0.25 + 0.3 * np.clip(tt / 7, 0, 1)) ** 2))
         p.V[i] += -amp * spread * wave
-    plot_page(p, "eeg-seizure.png")
+    plot_page(p, "eeg-seizure.png", hl=[(1.4, 9.95, [0, 1, 2, 3, 4, 5, 6, 7], "#C00000")])
 
 
 def burst_suppression(seed=43):
@@ -351,7 +374,7 @@ def burst_suppression(seed=43):
         m += ((p.t > b0) & (p.t < b0 + d)) * 1.0
     m = np.convolve(m, np.ones(20) / 20, mode="same")
     p.background(theta=28, delta=40, beta=14, mask=m)
-    plot_page(p, "eeg-burst-suppression.png")
+    plot_page(p, "eeg-burst-suppression.png", hl=[(0.7, 2.2, "all", "#D9730D"), (4.1, 5.4, "all", "#D9730D"), (7.5, 9.2, "all", "#D9730D")])
 
 
 def strip(ax, sig, t, title=None):
@@ -377,7 +400,15 @@ def iic_strips():
     for ax, s in zip(axs, (A, B, C)):
         strip(ax, s, t)
     fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01, hspace=0.08)
-    fig.savefig(os.path.join(OUT, "iic-strips.png"), facecolor="white"); plt.close(fig)
+    fig.savefig(os.path.join(OUT, "iic-strips.png"), facecolor="white")
+    ax = axs[2]
+    w = (t >= 0) & (t <= 10)
+    ax.plot(t[w], -C[w], color="#C00000", lw=1.5)
+    ax.add_patch(FancyBboxPatch((0.03, -250), 9.94, 500, boxstyle="round,pad=0,rounding_size=0.1", mutation_aspect=50,
+                                facecolor="#C00000", alpha=0.1, edgecolor="none", zorder=0))
+    ax.add_patch(FancyBboxPatch((0.03, -250), 9.94, 500, boxstyle="round,pad=0,rounding_size=0.1", mutation_aspect=50,
+                                facecolor="none", edgecolor="#C00000", lw=1.5))
+    fig.savefig(os.path.join(OUT, "iic-strips-hl.png"), facecolor="white"); plt.close(fig)
     print("wrote iic-strips.png")
 
 
@@ -552,7 +583,7 @@ def shrink():
     """Line drawings: 8-bit palette PNGs, a fraction of the size, same look."""
     from PIL import Image
     for f in os.listdir(OUT):
-        if f.endswith(".png") and (f.startswith(("eeg-", "art-", "chain-", "bands-", "iic-", "acns-", "head-", "dipole", "caton-"))):
+        if f.endswith(".png") and (f.startswith(("eeg-", "art-", "chain-", "bands-", "iic-", "acns-"))):
             fp = os.path.join(OUT, f)
             im = Image.open(fp).convert("RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT)
             im.save(fp, optimize=True)
@@ -563,5 +594,5 @@ if __name__ == "__main__":
     art_blink(); art_muscle(); art_ecg(); art_60hz_pop()
     focal_slowing(); generalized_slowing(); spike_left_temporal(); spike_wave_3hz(); wicket()
     lpds(); seizure(); burst_suppression(); iic_strips(); acns_examples(); spectrogram()
-    head_1020(); head_banana(); dipole(); caton_galvanometer()
+    # head-1020, head-banana, dipole and caton-setup come from eeg_illus.py (shaded versions)
     shrink()
