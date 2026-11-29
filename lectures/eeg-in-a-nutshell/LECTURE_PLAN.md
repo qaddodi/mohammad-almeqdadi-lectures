@@ -1,6 +1,6 @@
 # EEG in a nutshell: planning outline
 
-Status (2026-11-29): first draft built, 57 numbered slides (lectures/eeg-in-a-nutshell). Gemini pictures and six paper screenshots still to fill. Assumptions below are unconfirmed.
+Status (2026-11-29): first draft built, 57 numbered slides (lectures/eeg-in-a-nutshell). Gemini pictures and paper screenshots placed (2026-11-29). Assumptions below are unconfirmed.
 
 ## Brief
 

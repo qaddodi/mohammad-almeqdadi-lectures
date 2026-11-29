@@ -507,11 +507,52 @@ def dipole():
     print("wrote dipole.png")
 
 
+def caton_galvanometer():
+    """Caton's 1875 set-up, redrawn: electrodes on exposed cortex, wires to a reflecting galvanometer,
+    lamp beam off the mirror onto a scale on the wall, where the spot of light moves."""
+    from matplotlib.patches import Ellipse, Rectangle, FancyArrowPatch
+    fig = plt.figure(figsize=(7.2, 6), dpi=200)
+    ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 12); ax.set_ylim(0, 10); ax.axis("off")
+    ink = "#333333"
+    # exposed cortex (animal brain from above) with two electrodes
+    ax.add_patch(Ellipse((2.2, 2.4), 3.0, 2.0, facecolor="#F2E3DC", edgecolor=ink, lw=1.4))
+    for xx in np.linspace(1.1, 3.3, 6):
+        ax.plot(xx + 0.15 * np.sin(np.linspace(0, 6, 30)), np.linspace(1.7, 3.1, 30), color="#B08F84", lw=0.8)
+    ax.plot([2.2, 2.2], [1.45, 3.35], color="#B08F84", lw=1.0)
+    for ex in (1.6, 2.8):
+        ax.add_patch(Circle((ex, 2.6), 0.12, facecolor="#C0C0C0", edgecolor=ink, lw=1))
+    # wires to the galvanometer
+    ax.plot([1.6, 1.6, 5.2, 5.2], [2.72, 4.4, 4.4, 5.0], color=ink, lw=1.1)
+    ax.plot([2.8, 2.8, 5.6, 5.6], [2.72, 4.0, 4.0, 5.0], color=ink, lw=1.1)
+    # galvanometer: coil drum with mirror hanging inside
+    ax.add_patch(Rectangle((4.6, 5.0), 1.6, 1.9, facecolor="#E8E2D2", edgecolor=ink, lw=1.4))
+    ax.add_patch(Ellipse((5.4, 5.95), 1.1, 1.3, facecolor="none", edgecolor="#8C6D3F", lw=3))
+    ax.plot([5.4, 5.4], [6.9, 7.6], color=ink, lw=0.8)
+    ax.add_patch(Rectangle((5.25, 5.75), 0.3, 0.4, facecolor="#BFD7E6", edgecolor=ink, lw=1))
+    # lamp
+    ax.add_patch(Rectangle((0.6, 7.6), 1.0, 0.8, facecolor="#F5E6A8", edgecolor=ink, lw=1.2))
+    ax.plot([5.4, 1.6], [5.95, 8.0], color="#E0B000", lw=1.6)
+    # reflected beam to the scale on the wall
+    ax.plot([5.4, 9.6], [5.95, 8.3], color="#E0B000", lw=1.6)
+    ax.add_patch(Rectangle((9.6, 6.0), 0.35, 3.4, facecolor="#FFFFFF", edgecolor=ink, lw=1.2))
+    for yy in np.arange(6.2, 9.3, 0.3):
+        ax.plot([9.6, 9.78], [yy, yy], color=ink, lw=0.8)
+    ax.add_patch(Circle((9.78, 8.3), 0.13, facecolor="#FFD23F", edgecolor="#B38A00", lw=1))
+    ax.add_patch(FancyArrowPatch((10.3, 7.4), (10.3, 9.0), arrowstyle="<->", mutation_scale=14, color=RED, lw=1.4))
+    kw = dict(fontsize=13, color="black", family="DejaVu Serif")
+    ax.text(2.2, 0.9, "Electrodes on the\nexposed cortex", ha="center", va="top", **kw)
+    ax.text(6.4, 4.6, "Galvanometer: the coil\nturns a small mirror", ha="left", va="top", **kw)
+    ax.text(1.1, 8.7, "Lamp", ha="center", va="bottom", **kw)
+    ax.text(9.8, 5.8, "Scale on the wall:\nthe spot of light moves", ha="center", va="top", **kw)
+    fig.savefig(os.path.join(OUT, "caton-setup.png"), facecolor="white"); plt.close(fig)
+    print("wrote caton-setup.png")
+
+
 def shrink():
     """Line drawings: 8-bit palette PNGs, a fraction of the size, same look."""
     from PIL import Image
     for f in os.listdir(OUT):
-        if f.endswith(".png") and (f.startswith(("eeg-", "art-", "chain-", "bands-", "iic-", "acns-", "head-", "dipole"))):
+        if f.endswith(".png") and (f.startswith(("eeg-", "art-", "chain-", "bands-", "iic-", "acns-", "head-", "dipole", "caton-"))):
             fp = os.path.join(OUT, f)
             im = Image.open(fp).convert("RGB").quantize(colors=64, method=Image.Quantize.MEDIANCUT)
             im.save(fp, optimize=True)
@@ -522,5 +563,5 @@ if __name__ == "__main__":
     art_blink(); art_muscle(); art_ecg(); art_60hz_pop()
     focal_slowing(); generalized_slowing(); spike_left_temporal(); spike_wave_3hz(); wicket()
     lpds(); seizure(); burst_suppression(); iic_strips(); acns_examples(); spectrogram()
-    head_1020(); head_banana(); dipole()
+    head_1020(); head_banana(); dipole(); caton_galvanometer()
     shrink()

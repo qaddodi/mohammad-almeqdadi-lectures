@@ -425,7 +425,7 @@ function tableSlide(title, rows, o, notes, source) {
   return s;
 }
 
-const COVER = path.join(IMG, "cover-eeg.png");
+const COVER = path.join(IMG, "cover-eeg.jpg");
 const HAS_COVER = fs.existsSync(COVER);
 // Summary-slide flowchart pieces. kind: q (grey question box), treat (navy), decide (slate), watch (white), cond (plain condition)
 function fbox(s, text, x, y, w, h, kind = "cond", size = 17) {
@@ -557,8 +557,8 @@ function paperQ(title, titleImg, cite, result, source, notes) {
 sec("Opening");
 {
   const s = pres.addSlide({ masterName: "BLANK", sectionTitle: section });
-  if (HAS_COVER) s.addImage({ path: COVER, x: -0.05, y: 0, w: 13.43, h: 7.5, altText: "Watercolor of an early ink-writing EEG machine with fan-fold paper" });
-  else holder(s, 0.5, 0.6, 6.2, 6.3, "Gemini watercolor: 1940s ink-writing EEG machine with fan-fold paper, quiet zone on the right (cover-eeg.png)");
+  if (HAS_COVER) s.addImage({ path: COVER, x: -0.05, y: 0, w: 13.43, h: 7.5, altText: "Watercolor of a 1940s ink-writing EEG machine on a cart with fan-fold paper" });
+  else holder(s, 0.5, 0.6, 6.2, 6.3, "Gemini watercolor: 1940s ink-writing EEG machine with fan-fold paper, quiet zone on the right (cover-eeg.jpg)");
   const tx = 7.1, tw = W - 7.1 - 0.45;
   s.addText("EEG in a Nutshell", { x: tx, y: 1.45, w: tw, h: 1.9, fontFace: "Georgia", fontSize: 40, bold: true, align: "center", valign: "middle", color: "000000", isTextBox: true, margin: 0 });
   s.addShape(pres.shapes.LINE, { x: tx + 1.2, y: 3.6, w: tw - 2.4, h: 0, line: { color: "A6A6A6", width: 1 } });
@@ -590,7 +590,7 @@ sec("Opening");
 
 // ---------------------------------------------------------------- 61M
 sec("61M with cirrhosis");
-patientPage("61M with cirrhosis", "Admitted with SBP and AKI", "divider-ward.png", "a hospital ward bed by a window", "right",
+patientPage("61M with cirrhosis", "Admitted with SBP and AKI", "divider-ward.jpg", "a hospital ward bed by a window", "right",
   "Alcohol-associated cirrhosis, abstinent for a year, MELD-Na 27. He was discharged 10 days ago after a variceal bleed and came back with abdominal pain and confusion.");
 {
   const s = slide("Day 0");
@@ -633,11 +633,11 @@ patientPage("61M with cirrhosis", "Admitted with SBP and AKI", "divider-ward.png
 
 // ---------------------------------------------------------------- History
 sec("History");
-patientPage("A little history", "1875 to now", "divider-history.png", "a stack of old fan-fold EEG paper with ink pens", "left",
+patientPage("A little history", "1875 to now", "divider-history.jpg", "a stack of old fan-fold EEG paper with ink pens", "left",
   "Five minutes of history. It explains why we still write negative up and why the bands have Greek letters.");
 {
   const s = slide("Liverpool, 1875");
-  spot(s, "caton-1875.png", 0.6, 1.3, 6.4, 5.4, "Excerpt from Caton's 1875 BMJ report", "Excerpt from Caton R. The electric currents of the brain. BMJ 1875;2:278 (caton-1875.png)");
+  pic(s, "caton-setup.png", 0.5, 1.3, 6.6, 5.5, "Drawing of Caton's set-up: electrodes on exposed cortex wired to a reflecting galvanometer, a lamp beam bounced off its mirror onto a scale on the wall");
   body(s, [
     "Richard Caton, physiologist",
     "Exposed cortex of rabbits and monkeys",
@@ -645,12 +645,12 @@ patientPage("A little history", "1875 to now", "divider-history.png", "a stack o
     "The currents changed with sleep, and when light hit the eyes",
     "Almost nobody noticed",
   ], { x: 7.4, w: 5.4, y: 1.5, h: 5.2, size: 21, gap: 12 });
-  src(s, "Caton R. The electric currents of the brain. Br Med J 1875;2:278.");
+  src(s, "Caton R. The electric currents of the brain. Br Med J 1875;2:278. Set-up redrawn for this talk.");
   s.addNotes("Caton presented this to the British Medical Association in 1875. He used a Thomson reflecting galvanometer; the needle moved a mirror and a spot of light on the wall. Beck in Poland and Cybulski confirmed it around 1890. All on animals, all on exposed brain.");
 }
 twoStep((step) => {
   const s = slide("Jena, 6 July 1924");
-  spot(s, "berger-1929.png", 0.6, 1.3, 6.4, 4.6, "Figure from Berger's 1929 paper", "Hans Berger's 1929 figure: the first human EEG with a time trace below it (public domain, berger-1929.png)");
+  pic(s, "berger-jena.jpg", 0.6, 1.3, 6.4, 4.6, "Photograph of Hans Berger at his desk in Jena");
   body(s, [
     "Hans Berger, psychiatrist",
     "First EEG from the scalp of a living person",
@@ -658,7 +658,7 @@ twoStep((step) => {
     "Named the alpha and beta waves",
   ], { x: 7.4, w: 5.4, y: 1.5, h: 3.4, size: 21, gap: 12 });
   q(s, step === 1 ? "What was he looking for?" : "Proof of telepathy", 5.2, { x: 7.2, w: 5.8, hl: step === 2 });
-  src(s, "Berger H. Über das Elektrenkephalogramm des Menschen. Arch Psychiatr Nervenkr 1929;87:527-70.");
+  src(s, "Berger H. Über das Elektrenkephalogramm des Menschen. Arch Psychiatr Nervenkr 1929;87:527-70. Photo: Universität Jena, via Wikimedia Commons.");
   s.addNotes(step === 1 ? "Let them guess. Epilepsy is the usual answer."
     : "In 1892, as a young cavalry soldier, Berger fell from his horse in front of a gun carriage and nearly died. That evening his sister, far away, insisted that their father telegraph him because she sensed he was in danger. He spent the rest of his career looking for the 'psychic energy' that could do that. What he found was the alpha rhythm. He was mocked and largely ignored, was pushed out of his post, and died in 1941.");
   return s;
@@ -678,7 +678,7 @@ twoStep((step) => {
 
 // ---------------------------------------------------------------- Basics
 sec("Basics");
-patientPage("Reading the page", "Where the signal comes from and how it gets on the screen", "divider-electrodes.png", "a tray of EEG cup electrodes with coiled wires", "right",
+patientPage("Reading the page", "Where the signal comes from and how it gets on the screen", "divider-electrodes.jpg", "a tray of EEG cup electrodes with coiled wires", "right",
   "The basics a neurologist takes for granted.");
 {
   const s = slide("What the scalp electrode sees");
@@ -774,7 +774,7 @@ eegQ("Is this the brain?", "art-60hz-pop.png", "What is this?",
 
 // ---------------------------------------------------------------- Advanced reading
 sec("Reading it like a neurologist");
-patientPage("Reading it like a neurologist", "Slowing, spikes and the ICU patterns", "divider-reading-room.png", "an EEG reading station with two dark monitors", "left",
+patientPage("Reading it like a neurologist", "Slowing, spikes and the ICU patterns", "divider-reading-room.jpg", "an EEG reading station with two dark monitors", "left",
   "Now the abnormal.");
 {
   const s = slide("Read it in the same order every time");
@@ -905,7 +905,7 @@ twoStep((step) => {
 
 // ---------------------------------------------------------------- Back to 61M and the liver
 sec("The liver");
-patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.png", "a hospital ward bed by a window", "right",
+patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.jpg", "a hospital ward bed by a window", "right",
   "Now you can read his EEG.");
 eegQ("His EEG on day 3", "eeg-61m-day3.png", "Now, what do you see?",
   "GPDs with triphasic morphology, 1.5 to 2 Hz, frontal maximum, slow background",
@@ -919,7 +919,7 @@ eegQ("His EEG on day 3", "eeg-61m-day3.png", "Now, what do you see?",
     ["1955", "Mayo Clinic", "Bickford, Butt: 'triphasic waves'"],
     ["1957", "Royal Free, London", "Sherlock's group: EEG grades"]],
     { x: 0.6, y: 1.4, w: 8.3, size: 17 });
-  spot(s, "bickford-1955.png", 9.2, 1.3, 3.8, 4.8, "Title block of Bickford and Butt 1955", "Title block: Bickford RG, Butt HR. Hepatic coma: the electroencephalographic pattern. J Clin Invest 1955 (bickford-1955.png)");
+  spot(s, "bickford-1955.png", 9.1, 1.3, 4.0, 5.2, "Title and Figure 1 of Bickford and Butt 1955: 1950s ink tracings from two patients in hepatic coma with groups of triphasic waves");
   src(s, "Foley JM, Watson CW, Adams RD. Trans Am Neurol Assoc 1950;51:161-5. Bickford RG, Butt HR. J Clin Invest 1955;34:790-9, PMID 14381508. Parsons-Smith BG et al. Lancet 1957;273:867-71.");
   s.addNotes("Raymond Adams and Joseph Foley named asterixis, from the Greek for 'not fixed', and then described the EEG in hepatic coma. Bickford and Butt at Mayo gave the triphasic wave its name in 1955. Two years later Sheila Sherlock's group at the Royal Free graded the EEG in liver disease, and grading the EEG went along with grading the patient. So triphasic waves and the liver have been linked from the start, which is part of why people still read them as HE.");
 }
@@ -998,7 +998,7 @@ eegQ("Day 5", "eeg-61m-day5.png", "What changed?",
   src(s, "Vilstrup H et al. Hepatology 2014;60:715-35. Amodio P et al. J Hepatol 2008;49:346-53.");
   s.addNotes("The guideline lists EEG among the accepted tests for covert HE. Its advantages are that the patient doesn't have to do anything and it can't be practiced. The disadvantage is that it needs an EEG and someone to analyze it, so in the US almost nobody uses it clinically. Automated EEG measures (and the bispectral index, studied for grading overt HE) are the bridge between this and the AI section.");
 }
-patientPage("24F, day 2", "Acetaminophen, grade 3 HE, intubated", "divider-icu.png", "an ICU bed with a patient's head wrapped in EEG electrode gauze", "left",
+patientPage("24F, day 2", "Acetaminophen, grade 3 HE, intubated", "divider-icu.jpg", "an ICU bed with a patient's head wrapped in EEG electrode gauze", "left",
   "Second patient. Acetaminophen overdose three days ago, grade 3 HE, intubated for airway on day 2.");
 {
   const s = slide("Day 2");
@@ -1039,7 +1039,7 @@ mcq("Day 10 after liver transplant", "55M on tacrolimus, trough 14 ng/mL, BP 178
 
 // ---------------------------------------------------------------- Future
 sec("Where it's heading");
-patientPage("Where it's heading", "Trends, rapid EEG and AI", "divider-future.png", "a slim EEG headband resting on a folded hospital blanket", "right",
+patientPage("Where it's heading", "Trends, rapid EEG and AI", "divider-future.jpg", "a slim EEG headband resting on a folded hospital blanket", "right",
   "The EEG has hardly changed in 70 years. That's starting to change.");
 eegQ("Four hours on one screen", "spectrogram.png", "What happened?",
   "Repeated seizures, then none after treatment at hour 2.5",
@@ -1048,7 +1048,7 @@ eegQ("Four hours on one screen", "spectrogram.png", "What happened?",
   "Illustrative spectrogram drawn for this talk (simulated).", { h: 4.6, alt: "Four-hour EEG spectrogram" });
 {
   const s = slide("EEG in 5 minutes");
-  spot(s, "rapid-eeg-headband.png", 0.6, 1.3, 5.6, 5.4, "Watercolor of a disposable EEG headband", "Gemini spot: disposable EEG headband (rapid-eeg-headband.png)");
+  spot(s, "rapid-eeg-headband.jpg", 0.6, 1.3, 5.6, 5.4, "Watercolor of a disposable EEG headband", "Gemini spot: disposable EEG headband (rapid-eeg-headband.jpg)");
   body(s, [
     "A disposable headband any trained ICU nurse can place",
     "Automated seizure-burden alert",
@@ -1064,7 +1064,7 @@ paperQ("SCORE-AI", "score-ai-2023.png", "Tveit J et al. Automated interpretation
     table(s, [["Trained on", "30,493 routine EEGs, 17 experts"],
       ["Tested on", "9,785 EEGs and 100 multicenter EEGs"],
       ["AUC by abnormality", "0.89 to 0.96"],
-      ["Accuracy", { t: "88.3%, similar to experts", b: true }]],
+      ["Epileptiform or not, 60 video-EEG cases", { t: "88.3% accurate, similar to experts", b: true }]],
       { x: R.x, y: R.y + 0.4, w: R.w, size: 17, header: false });
   },
   "Tveit J et al. JAMA Neurol 2023;80:805-12. PMID 37338864.",
@@ -1074,7 +1074,7 @@ twoStep((step) => {
   const s = slide("SPaRCNet: the ICU patterns");
   if (has("sparcnet-2023.png")) shot(s, "sparcnet-2023.png", 0.6, 1.3, 5.2, 2.2, "Title block: Jing J et al. Neurology 2023");
   else holder(s, 0.6, 1.3, 5.2, 2.2, "Title block from the PDF: Jing J et al. Neurology 2023;100:e1750-62 (sparcnet-2023.png)");
-  body(s, ["Trained on ICU EEG segments labeled by 20 experts", "Six classes: seizure, LPD, GPD, LRDA, GRDA, other"],
+  body(s, ["6,095 EEGs from 2,711 patients at MGH", "50,697 segments, each read by 20 experts", "Six classes: seizure, LPD, GPD, LRDA, GRDA, other"],
     { x: 0.6, y: 3.8, w: 5.2, h: 2.8, size: 19, gap: 10 });
   TL(s, "Experts it outperformed, %", 6.2, 1.3, 6.8, 0.5, { size: 18, color: GREY, align: "center" });
   vbars(s, [
@@ -1090,7 +1090,7 @@ twoStep((step) => {
 });
 {
   const s = slide("Out of the hospital, and into the cortex");
-  spot(s, "behind-ear-eeg.png", 0.6, 1.3, 5.2, 5.4, "Watercolor of a small behind-the-ear EEG recorder", "Gemini spot: small behind-the-ear recorder with a thin lead (behind-ear-eeg.png)");
+  spot(s, "behind-ear-eeg.jpg", 0.6, 1.3, 5.2, 5.4, "Watercolor of a small behind-the-ear EEG recorder", "Gemini spot: small behind-the-ear recorder with a thin lead (behind-ear-eeg.jpg)");
   body(s, [
     "Behind-the-ear and subscalp EEG: weeks to months at home",
     "Counting seizures patients don't notice, and trying to forecast them",
