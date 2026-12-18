@@ -1,6 +1,12 @@
 # How Ascites Forms
 
-**For approval.** Plan only. No slides built. Proposed duration 52 minutes including discussion. Residents and GI fellows. Date and venue unknown.
+**Approved and built.** [PowerPoint](How%20Ascites%20Forms.pptx) and [PDF](How%20Ascites%20Forms.pdf). Allow 52 minutes including discussion. Residents and GI fellows. Date and venue unknown.
+
+## Build notes
+
+64 physical slides, including the unnumbered cover. 33 numbered topics, 24 question and answer pairs. The closing slide reads 33/33. The build reuses the ALF liver watercolor with the title on the right. No new generated art. Slide 9 uses 7 and 18 mmHg from the actual catheter illustrations, giving an HVPG of 11 mmHg. Study tables and native charts stand in for unavailable paper crops. See [build notes and DOI list](build/README.md). The approved outline below retains the original illustration proposals.
+
+## Teaching sequence
 
 Start with the history of draining ascites. Follow one woman from her first paracentesis through recurrent ascites and an admission for AKI. Use separate study cohorts to show what happens after TIPS. She has no assumed shunt or transplant outcome.
 
@@ -103,7 +109,7 @@ Numbers below refer to the published populations. The pressure example and all p
 
 ## Review before export
 
-Plan reviewed for wording and disclosure order. Rendered-slide and speaker-note checks remain pending approval and build.
+Completed the humanizer, spoiler, timeline, figure and speaker-note reviews. Checked all rendered pages, paired text positions, media relationships and QR decoding from the PDF cover.
 
 1. Review the entire preceding sequence before each question. Suppress result-bearing paper titles, abstract text, legends, labels, chart ranges, threshold lines, highlights, image annotations, filenames and spoken hints. No answer in a placeholder. Keep placement fixed. Let earlier physiology support reasoning without stating a later case decision or numerical result.
 2. Specifically withhold Fine’s lymph interpretation until 12, the full renal diagram until 18, procedure orders until 22, later case labs until 26–27 and the Bureau title until 29. Never imply the study patients are the patient in the case.
