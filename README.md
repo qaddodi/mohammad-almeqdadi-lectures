@@ -28,6 +28,7 @@ Each folder has the deck, a PDF, a LECTURE_PLAN.md and the build scripts.
 - [lectures/liver-transplant-grand-rounds-mmc-2026](lectures/liver-transplant-grand-rounds-mmc-2026): Liver Transplantation: When to Refer and What's New, Maine Medical Center grand rounds 11/2026 (public copy, Tufts program numbers left out)
 - [lectures/tachycardia-induced-cardiomyopathy](lectures/tachycardia-induced-cardiomyopathy): Tachycardia-induced cardiomyopathy, a cardiology talk around three patients (flutter 2:1, PVCs, rate-controlled AF). 60-minute version (61 numbered slides) and 30-minute cut (45) from one build.js; ECG, echo and Coleman 1971 boxes still to fill
 - [lectures/eeg-in-a-nutshell](lectures/eeg-in-a-nutshell): EEG in a Nutshell, from Berger to AI reads, read the way a neurologist reads it, with the liver parts (triphasic waves, cefepime, HE grading, ALF). 57 numbered slides; every EEG page is a simulated tracing drawn by build/eeg_draw.py. Gemini pictures and six paper screenshots still to fill
+- [lectures/ascites-pathophysiology](lectures/ascites-pathophysiology): How Ascites Forms, pathophysiology of ascites in cirrhosis around two longitudinal patients (new-onset ascites and recurrent tense ascites progressing to SBP/AKI). 46 numbered slides plus 3 appendix slides (68 physical slides with 2-step reveals), Avicenna *Canon* and Starling 1896 primary excerpts, ATTIRE and CONFIRM paper slides, and Gemini watercolor illustrations across all backgrounds, spot figures, and physiology diagrams
 
 ## Older decks
 
