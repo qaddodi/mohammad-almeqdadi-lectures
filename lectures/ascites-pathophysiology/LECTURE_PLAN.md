@@ -58,21 +58,21 @@ Status: **Final** (all 46+3 slides built, all 13 custom physiology/pathway figur
 | 22 | Case 1 | 58M: Na 131 and new ascites | 2 | Case table + question |
 | 23 | Mechanisms | Lymph, albumin, and inflammation | 1 | `divider-inflammation.jpg` |
 | 24 | Mechanisms | Hepatic lymph formation vs drainage capacity | 1 | `fig-lymph-balance.png` |
-| 25 | Mechanisms | Cirrhotic low-protein vs cardiac high-protein ascites | 2 | `fig-capillarization-q.png` → `fig-capillarization.png` |
+| 25 | Mechanisms | Ascitic protein in cirrhosis and heart failure | 2 | `fig-capillarization-q.png` → `fig-capillarization.png` |
 | 26 | Mechanisms | Does low albumin cause cirrhotic ascites? | 2 | Oncotic table + `spot-albumin-bottle.png` |
 | 27 | Mechanisms | ATTIRE: targeted albumin in hospitalized cirrhosis | 2 | `attire-title.png` / `attire-concl.png` (no border) |
 | 28 | Mechanisms | Bacterial translocation and systemic inflammation | 1 | `fig-inflammation.png` |
 | 29 | Mechanisms | Full pathway | 1 | `fig-master-pathway.png` |
 | 30 | Bedside | From mechanism to the bedside | 1 | `divider-bedside.jpg` |
 | 31 | Case 1 | Back to 58M: diagnostic paracentesis | 2 | Fluid table + `paracentesis.png` |
-| 32 | Bedside | Why SAAG replaced transudate vs exudate | 2 | `vbars()` (Runyon 1992: 96.7% vs 55.6%) |
+| 32 | Bedside | SAAG or total protein? | 2 | `vbars()` (Runyon 1992: 96.7% vs 55.6%) |
 | 33 | Bedside | Using SAAG and total protein together | 2 | 4-row table |
 | 34 | Case 1 | 58M: why did furosemide alone fail? | 2 | `spot-salt-shaker.png` + `spot-diuretic-pills.png` |
 | 35 | Bedside | Spironolactone vs furosemide alone | 2 | `vbars()` (Pérez-Ayuso 1983: 95% vs 52%) |
 | 36 | Case 2 | 62F, tense ascites every 2 weeks | 1 | `divider-case2.jpg` |
 | 37 | Case 2 | 62F: clinic labs and management | 2 | Labs table + next steps |
 | 38 | Bedside | 7-liter tap and circulatory dysfunction (PPCD) | 2 | `paracentesis.png` + `vbars()` (Ginès 1988) |
-| 39 | Bedside | Why TIPS works for recurrent ascites | 2 | `spot-tips-stent.png` + `vbars()` (Bureau 2017) |
+| 39 | Bedside | TIPS or repeated paracentesis? | 2 | `spot-tips-stent.png` + `vbars()` (Bureau 2017) |
 | 40 | Bedside | When does albumin improve outcomes? | 1 | 4-trial table + `spot-albumin-bottle.png` |
 | 41 | Case 2 | 62F, Week 3: fever, pain, and rising creatinine | 2 | Labs table + `kidney.png` |
 | 42 | Bedside | Hepatorenal syndrome (HRS-AKI) | 1 | `fig-hrs-vasoconstriction.png` + ADQI-ICA 2024 |
