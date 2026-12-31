@@ -5,7 +5,7 @@ import numpy as np
 import matplotlib.patheffects as pe
 from matplotlib.patches import FancyBboxPatch, Rectangle, FancyArrowPatch
 from eeg_draw import (Page, plot_page, band, field, gauss, rng, sharp, triphasic, blink, NAMES, E, FS, OUT, GREY, RED,
-                      day3_page, day5_page, seizure_page, shrink, plt, os)
+                      day3_page, day5_page, seizure_page, evolving_seizure, shrink, plt, os)
 
 TEAL, ORANGE = "#1B7F8E", "#D9730D"
 PARA = [("Fp1", "F3"), ("F3", "C3"), ("C3", "P3"), ("P3", "O1"), ("Fp2", "F4"), ("F4", "C4"), ("C4", "P4"), ("P4", "O2")]
@@ -135,7 +135,7 @@ def two_pages(pa, pb, name, titles, t0=0, t1=10, hl=None):
 def lev_trial():
     before, _ = day3_page()
     after = Page(seed=14).background(theta=14, delta=12, beta=2)
-    two_pages(before, after, "eeg-61m-lev.png", ("Before", "15 minutes after IV levetiracetam 2 g"), 0, 10)
+    two_pages(before, after, "eeg-61m-lev.png", ("Before", "15 minutes after IV levetiracetam 40 mg/kg"), 0, 10)
 
 
 def day3_vs_day5():
@@ -246,7 +246,7 @@ def he_strips():
     g3 = 30 * band(r, n, 1, 3.5) + 12 * band(r, n, 4, 6)
     k = 0.25
     while k < 3.9:
-        g3 += -150 * triphasic(t - k); k += 1 / 1.8
+        g3 += 150 * triphasic(t - k); k += 1 / 1.8  # big positive phase down, as on his day 3 page
     g4 = 22 * band(r, n, 0.7, 2.2) + 3 * band(r, n, 4, 8)
     order = [g3, g1, g4, g2]
     fig, axs = plt.subplots(4, 1, figsize=(8, 5.6), dpi=200)
@@ -283,21 +283,13 @@ def covert_spectra():
 
 # ------------------------------------------------------------------ 24F
 def f24_hour6(seed=44):
-    """Diffuse slowing on propofol; a right hemisphere seizure that starts small and builds."""
-    p = Page(seed=seed).background(theta=10, delta=12, beta=6)
-    t = p.t
-    start = 2.0
-    tt = np.clip(t - start, 0, None)
-    freq = np.where(t < start, 0, 5.0 - 1.8 * np.clip(tt / 7.5, 0, 1))
-    ph = 2 * np.pi * np.cumsum(freq) / FS
-    amp = np.where(t < start, 0, 10 + 85 * np.clip(tt / 4.5, 0, 1))
-    wave = np.sin(ph); wave = np.where(wave > 0, wave ** 3, -np.abs(wave) ** 0.6)
-    for i, n in enumerate(NAMES):
-        x, y = E[n]
-        d = np.hypot(x - 0.75, y + 0.35)
-        spread = np.exp(-d ** 2 / (2 * (0.3 + 0.35 * np.clip(tt / 6, 0, 1)) ** 2))
-        p.V[i] += -amp * spread * wave
-    plot_page(p, "eeg-24f-hour6.png", hl=[(1.9, 5.0, [15, 16, 17], RED, "Starts, right side"), (5.1, 9.95, [10, 11, 12, 13, 14, 15, 16, 17], RED, "Builds up and spreads")])
+    """Diffuse slowing on propofol; a right temporal seizure on a 20-second page: about 13 s long,
+    5.5 Hz down to 2.8 Hz, spreading to the right parasagittal chain, then right-sided slowing."""
+    p = Page(dur=20.0, seed=seed).background(theta=8, delta=10, beta=5)
+    evolving_seizure(p, (0.85, -0.2), 4.2, 17.2, 5.6, 2.8, 88)
+    plot_page(p, "eeg-24f-hour6.png", hl=[(4.1, 8.2, [15, 16, 17], RED, "Starts"),
+                                          (8.3, 17.2, [10, 11, 12, 13, 14, 15, 16, 17], RED, "Builds up, slows and spreads"),
+                                          (17.3, 19.95, [15, 16, 17], RED, "Stops,\nthen slow", 18.65)])
 
 
 # ------------------------------------------------------------------ PRES
@@ -328,7 +320,7 @@ def flame_raw():
     p = seizure_page()
     fig = plt.figure(figsize=(6, 5), dpi=200)
     ax = fig.add_axes([0.16, 0.08, 0.82, 0.9])
-    t, offs, sigs = traces(ax, p, [("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")], 0, 10, spacing=170, lw=0.9, fs=14)
+    t, offs, sigs = traces(ax, p, [("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")], 2, 12, spacing=170, lw=0.9, fs=14)
     ax.set_ylim(offs[-1] - 1.4 * 170, offs[0] + 0.9 * 170)
     scalebar(ax, 10, offs[-1] - 1.2 * 170, fs=12)
     save(fig, "flame-raw.png"); plt.close(fig)
