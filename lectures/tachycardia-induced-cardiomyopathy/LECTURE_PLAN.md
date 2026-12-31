@@ -138,7 +138,7 @@ Timeline slide (1913, 1949, 1962, 1971, 1986), then the papers. **PDFs needed** 
 |---|---|---|
 | 8.1 | Patient A at year 2; Nerheim: recurrence, EF fell within 6 months, 3 of 24 sudden deaths | Nerheim 2004 PMID 15226218 |
 | 8.2 | Persistent remodeling: LVEDVI 72 vs 51 mL/m² in matched controls | Dandamudi 2008 PMID 18675220 |
-| 8.3 | What we do: surveillance (2a), early treatment of recurrence, keep GDMT unless cardiology stops it | Joglar 2023 rec 8 |
+| 8.3 | What we do: surveillance (2a), early treatment of recurrence, keep GDMT (2022 HF guideline, 1 B-R), scheduled echo. Before it (60-min only): WITHDRAW-AF and DEFINITION-AF | Joglar 2023 rec 8; Heidenreich 2022 |
 | 8.4 | RV pacing-induced CM: 12.3%, RV pacing ≥20% | Kiehl 2016 PMID 27855853 |
 
 ### 9. Close
@@ -209,5 +209,27 @@ Three-patient table; what I'd do (plain lines); Questions with the QR.
 ### Still to check
 
 - What the 1913 and 1949 papers say (need the PDFs). Nothing about them goes on a slide beyond the citation until they are read.
-- ESC 2022 classes for the PVC recommendations: taken from ESC wording ("is recommended" = I, "should be considered" = IIa) via the ACC summary, not the guideline table itself.
-- Stopping GDMT after recovery in pure TIC: no trial; TRED-HF was recovered DCM. The slide leaves it to cardiology.
+- 2017 AHA/ACC/HRS VA guideline, wearable defibrillator 2b (ICD slide notes): not checked at source.
+- 2022 AHA/ACC/HFSA HF guideline, HFimpEF 1 B-R: wording confirmed from summaries, the label not checked at source.
+- 2024 ESC AF guideline, 24-hour cutoff before cardioversion (MCQ notes): from ESC's own summary.
+
+## Update 2026-12-31: outside review and independent check
+
+Mohammad pasted an outside cardiology review. Its points were checked at the source, applied in a draft (/mnt/project-files/tic-lecture/draft/), and the draft had an independent review (/mnt/project-files/tic-lecture/review/). The published files change only when he says "publish". Draft: 62 numbered slides, about 55 minutes; the 30-minute cut is 45 numbered slides, about 40 minutes at his pace.
+
+New sources:
+
+| Source | PMID | How read |
+|---|---|---|
+| Brugada et al. 2019 ESC SVT guideline. EHJ 2020;41:655-720 | 31504425 | Full text (independent reviewer, Leiden open copy): flutter ablation with tachycardiomyopathy, I B |
+| Zeppenfeld et al. 2022 ESC VA guideline, Table 27 | 36017572 | Full text (independent reviewer): IIa C, IIa B, I C, IIa B |
+| Heidenreich et al. 2022 AHA/ACC/HFSA HF guideline. Circulation 2022;145:e895-e1032 | 35363499 | Not checked at source (1 B-R) |
+| WITHDRAW-AF. EHJ 2026;47:250-62 | 40830055 | Full text, PMC12777703 |
+| DEFINITION-AF. JAMA Netw Open 2026;9:e2620145 | 42360743 | Full text, PMC13309871 |
+| PhysioSync-HF. JAMA Cardiol 2026;11:360-8 | 41811324 | Abstract only (notes) |
+| Žižek et al. (CONDUCT-AF) EHJ 2026 | 42834810 | Abstract only |
+| Li et al. (LEAP-Block) JAMA 2026;336:2154-63 | 42949742 | Abstract only |
+| Pérez et al. Circ Arrhythm Electrophysiol 2009;2:393-401 | 19808495 | Abstract only |
+| Jeong et al. Clin Cardiol 2008;31:172-8 | 18404727 | Abstract only |
+
+2023 AF guideline sections 6.8.6, 7.2.1, 8.2.1, 9.2 and the rate-control drug table: full text (PMC11095842).
