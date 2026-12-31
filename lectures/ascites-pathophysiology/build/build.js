@@ -649,7 +649,7 @@ twoStep((step) => {
       "Post-sinusoidal",
       "Budd-Chiari, RHF, constriction",
       { t: "High", red: true },
-      ans(step, { t: "Yes (high protein)", hl: true }),
+      ans(step, { t: "Yes", hl: true }),
     ],
   ], { x: 0.75, y: 1.6, w: W - 1.5, size: 17.5, minRowH: 0.92 });
 
@@ -660,7 +660,7 @@ twoStep((step) => {
     body(s, [
       "Ascites requires elevated sinusoidal pressure, not just elevated portal vein pressure",
       "That explains why HVPG (sinusoidal) tracks ascites, and why chronic PVT rarely fills the belly",
-    ], { x: 0.9, y: 5.25, w: W - 1.8, h: 1.35, size: 19, gap: 8 });
+    ], { x: 0.9, y: 5.45, w: W - 1.8, h: 1.35, size: 19, gap: 8 });
     s.addNotes("Pre-sinusoidal portal hypertension (isolated PVT, schistosomiasis, nodular regenerative hyperplasia early) raises portal vein pressure proximal to the sinusoid, keeping WHVP normal. Ascites can still appear transiently after variceal bleed + resuscitation or with concurrent hypoalbuminemia.");
   }
   src(s, "Kaplan DE et al. AASLD PHTN Guidance 2024 (PMID: 37870298); Biggins SW et al. AASLD 2021 (PMID: 33942342)");
@@ -799,7 +799,7 @@ twoStep((step) => {
 
   if (step === 1) {
     q(s, "Would you restrict free water today?", 5.55, { size: 24 });
-    s.addNotes("Trap: knee-jerk fluid restriction at Na 131. Ask what restriction actually helps new ascites at Na 131. Wait for 'No — restrict sodium, not water.'");
+    s.addNotes("Trap: knee-jerk fluid restriction at Na 131. Ask what restriction actually helps new ascites at Na 131. Wait for 'No, restrict sodium, not water.'");
   } else {
     s.addText("No. Restrict dietary sodium to ≤2 g/day (88 mmol/d).\nFluid restriction is reserved for Na <125 mEq/L (and hard to sustain).", {
       x: 1.15, y: 5.4, w: W - 2.3, h: 1.15, fontFace: "Georgia", fontSize: 20, bold: true,
@@ -834,7 +834,7 @@ bgDivider("Lymph, albumin,\nand inflammation", "Beyond pressure alone", "divider
 // S25 — Cirrhotic low-protein vs cardiac high-protein ascites (2-step)
 // ============================================================================
 twoStep((step) => {
-  const s = slide("Cirrhotic low-protein vs cardiac high-protein ascites");
+  const s = slide("Ascitic protein in cirrhosis and heart failure");
   pic(s, step === 1 ? "fig-capillarization-q.png" : "fig-capillarization.png", 0.8, 1.16, W - 1.6, 3.35,
     step === 1 ? "Comparison boxes for cirrhosis and heart failure sinusoids with fenestration details hidden" : "Cirrhotic capillarized sinusoid versus open fenestrae in heart failure or Budd-Chiari", { top: true });
 
@@ -954,7 +954,7 @@ twoStep((step) => {
       x: 8.4, y: 5.9, w: 4.5, h: 0.85, fontFace: "Georgia", fontSize: 16, bold: true,
       align: "center", valign: "middle", color: "000000", isTextBox: true, margin: 2,
     });
-    s.addNotes("SAAG 1.8 confirms portal hypertension (≥1.1 g/dL). PMN 72 rules out SBP (<250/µL). Note: ascitic total protein <1.5 g/dL reflects sinusoidal capillarization and low opsonic complement activity — one criterion used alongside liver/renal dysfunction when weighing SBP prophylaxis.");
+    s.addNotes("SAAG 1.8 confirms portal hypertension (≥1.1 g/dL). PMN 72 rules out SBP (<250/µL). Note: ascitic total protein <1.5 g/dL reflects sinusoidal capillarization and low opsonic complement activity. It is one criterion used alongside liver/renal dysfunction when weighing SBP prophylaxis.");
   }
   src(s, "AASLD 2021 Ascites Guidance (PMID: 33942342); Runyon BA et al. Ann Intern Med 1992 (PMID: 1616215)");
 });
@@ -963,7 +963,7 @@ twoStep((step) => {
 // S32 — Why SAAG replaced transudate vs exudate (2-step vbars)
 // ============================================================================
 twoStep((step) => {
-  const s = slide("Why SAAG replaced transudate vs exudate");
+  const s = slide("SAAG or total protein?");
   vbars(s, [
     { label: "SAAG\n(≥1.1 g/dL cutoff)", v: 96.7, text: "96.7%", color: NAVY, show: step === 2 },
     { label: "Ascitic total protein\n(exudate/transudate)", v: 55.6, text: "55.6%", color: SLATE, show: step === 2 },
@@ -990,15 +990,15 @@ twoStep((step) => {
     ["≥1.1", "≥2.5", "High P, open fenestrae", ans(step, { t: "Heart failure, Budd-Chiari, constrictive pericarditis", hl: false })],
     ["<1.1", "<2.5", "Low oncotic / loss", ans(step, { t: "Nephrotic syndrome, serositis", hl: false })],
     ["<1.1", "≥2.5", "Peritoneal inflammation", ans(step, { t: "Peritoneal carcinomatosis, TB, pancreatitis", hl: false })],
-  ], { x: 0.7, y: 1.55, w: W - 1.4, size: 17, minRowH: 0.85 });
+  ], { x: 0.7, y: 1.45, w: W - 1.4, size: 18, minRowH: 0.72 });
 
   if (step === 1) {
-    q(s, "Match each fluid pattern to its likely diagnoses.", 5.35, { size: 22 });
+    q(s, "Match each fluid pattern to its likely diagnoses.", 5.5, { size: 22 });
     s.addNotes("Have residents call out at least one cause per row, especially row 2 (high SAAG, high protein) which ties directly back to slide 25.");
   } else {
     body(s, [
-      "58M fits row 1 (SAAG 1.8, protein 1.1) — cirrhosis",
-    ], { x: 1.0, y: 5.35, w: W - 2.0, h: 0.65, size: 19, gap: 0 });
+      "58M fits row 1 (SAAG 1.8, protein 1.1): cirrhosis",
+    ], { x: 1.0, y: 5.5, w: W - 2.0, h: 0.65, size: 19, gap: 0 });
     s.addNotes("Point out mixed ascites (~5% of cases, e.g., cirrhosis + peritoneal TB or malignancy): SAAG stays ≥1.1 because portal hypertension still governs the pressure gradient.");
   }
   src(s, "AASLD 2021 Ascites Guidance (PMID: 33942342); EASL 2018 (PMID: 29653741)");
@@ -1056,7 +1056,7 @@ twoStep((step) => {
 // ============================================================================
 sec("Case 2");
 bgDivider("62F, tense ascites\nevery 2 weeks", "Month 6 clinic", "divider-case2.jpg", "Watercolor vacuum glass drainage bottle with pale straw fluid and coiled tubing", "left",
-  "Move to a second patient with recurrent tense ascites. Keep the label purely descriptive — do not call it refractory ascites on the divider.");
+  "Move to a second patient with recurrent tense ascites. Keep the label purely descriptive: do not call it refractory ascites on the divider.");
 
 // ============================================================================
 // S37 — 62F Clinic Labs & Management (2-step)
@@ -1078,7 +1078,7 @@ twoStep((step) => {
     ["INR", { t: "1.5", red: true }, "0.9–1.1"],
     ["Platelets", { t: "64 K/µL", red: true }, "150–400"],
     ["Spot urine Na", { t: "12 mEq/L", red: true }, ">20"],
-    ["MELD 3.0", { t: "16", b: true }, "—"],
+    ["MELD 3.0", { t: "16", b: true }, "–"],
   ], { x: 0.7, y: 2.75, w: 6.3, size: 15.5, minRowH: 0.42 });
 
   if (step === 1) {
@@ -1126,7 +1126,7 @@ twoStep((step) => {
 // S39 — Why TIPS works (Bureau 2017, France, 2-step)
 // ============================================================================
 twoStep((step) => {
-  const s = slide("Why TIPS works for recurrent ascites");
+  const s = slide("TIPS or repeated paracentesis?");
   pic(s, "spot-tips-stent.png", 0.65, 1.5, 4.75, 4.1, "Watercolor liver cross-section showing a TIPS stent connecting portal vein to hepatic vein");
   vbars(s, [
     { label: "Covered TIPS\n(n = 29)", v: 93, text: "93%", color: NAVY, show: step === 2 },
@@ -1165,7 +1165,7 @@ twoStep((step) => {
     "Give albumin for specific indications (LVP >5 L, SBP, HRS-AKI), not to chase a lab number.",
   ], { x: 0.7, y: 6.15, w: W - 1.4, h: 0.6, size: 18, gap: 0 });
   src(s, "Ginès 1988 (3360270); Sort 1999 (10432325); ANSWER 2018 (29861076); MACHT 2018 (30138685); ATTIRE 2021 (33657293)");
-  s.addNotes("Mention ANSWER (Italy, open-label, n=431 mITT, HR 0.62, PMID 29861076) vs MACHT (Spain, placebo-controlled, n=196, lower dose + midodrine, null, PMID 30138685). Why the discrepancy? Different dosing, patient acuity, and open-label design — AASLD 2021 does not yet recommend routine outpatient albumin.");
+  s.addNotes("Mention ANSWER (Italy, open-label, n=431 mITT, HR 0.62, PMID 29861076) vs MACHT (Spain, placebo-controlled, n=196, lower dose + midodrine, null, PMID 30138685). Why the discrepancy? Different dosing, patient acuity, and open-label design. AASLD 2021 does not yet recommend routine outpatient albumin.");
 }
 
 // ============================================================================
@@ -1184,7 +1184,7 @@ twoStep((step) => {
     ["Na", "126 mEq/L", { t: "122 mEq/L", red: true }],
     ["Total bilirubin", "2.1 mg/dL", { t: "3.8 mg/dL", red: true }],
     ["BP", "92/58", { t: "86/52", red: true }],
-    ["Ascitic PMN", "—", { t: "680 /µL", red: true, b: true }],
+    ["Ascitic PMN", "–", { t: "680 /µL", red: true, b: true }],
   ], { x: 0.7, y: 2.38, w: 7.9, size: 17, minRowH: 0.56 });
 
   pic(s, "kidney.png", 9.05, 1.45, 3.65, 4.15, "Watercolor anatomical kidney");
@@ -1217,7 +1217,7 @@ twoStep((step) => {
     "Treat trigger + vasoconstrictor + albumin (evaluate for LT)",
   ], { x: 6.65, y: 1.5, w: 6.0, h: 4.95, size: 18, gap: 9 });
   src(s, "Nadim MK et al. ADQI-ICA Consensus, J Hepatol 2024;81(1):163–183 (PMID: 38527522); AASLD 2021 (PMID: 33942342)");
-  s.addNotes("HRS is a diagnosis of exclusion AND a functional hemodynamic collapse — normal biopsy, reversible after LT or vasoconstrictor + albumin. ADQI-ICA 2024 shortened the albumin challenge window (24 h vs legacy 48 h) when clinical pretest is clear. Note: Epstein 1970 renal angiogram (Wong & Blendis 2021 Fig 9) was paywalled/gated; schematic diagram shown instead.");
+  s.addNotes("HRS is a diagnosis of exclusion AND a functional hemodynamic collapse: normal biopsy, reversible after LT or vasoconstrictor + albumin. ADQI-ICA 2024 shortened the albumin challenge window (24 h vs legacy 48 h) when clinical pretest is clear. Note: Epstein 1970 renal angiogram (Wong & Blendis 2021 Fig 9) was paywalled/gated; schematic diagram shown instead.");
 }
 
 // ============================================================================
@@ -1230,7 +1230,7 @@ paper(
   "Wong F et al. N Engl J Med 2021;384(9):818–828 (PMID: 33657294) · North America, n = 300",
   "CONFIRM NEJM 2021 trial",
   "North American multicenter RCT (n=300; 199 terlipressin + albumin vs 101 placebo + albumin). Ask: did it reverse HRS, and did patients live longer? Any safety signal?",
-  "Verified HRS reversal: 32% vs 17% (p=0.006). 90-day mortality was NOT different (51% vs 45%, NS). Respiratory failure was higher (14% vs 5%) and respiratory deaths 11% vs 2% — especially with high baseline ACLF / volume overload / hypoxia.",
+  "Verified HRS reversal: 32% vs 17% (p=0.006). 90-day mortality was NOT different (51% vs 45%, NS). Respiratory failure was higher (14% vs 5%) and respiratory deaths 11% vs 2%, especially with high baseline ACLF / volume overload / hypoxia.",
   2.95,
   (s, y) => {
     body(s, [
@@ -1315,7 +1315,7 @@ sec("Appendix");
 // APPENDIX A2 — Sources (1): History and Pathophysiology
 // ============================================================================
 {
-  const s = slide("Appendix: sources (1) — history and pathophysiology");
+  const s = slide("Appendix: sources (1): history and pathophysiology");
   table(s, [
     ["Author / Year", "Journal / Title", "Identifier"],
     ["Wong & Blendis 2021", "Clin Liver Dis (Hoboken) 18(Suppl 1):14–27", "PMID: 34745581"],
@@ -1340,7 +1340,7 @@ sec("Appendix");
 // APPENDIX A3 — Sources (2): Guidelines and Clinical Trials
 // ============================================================================
 {
-  const s = slide("Appendix: sources (2) — guidelines and clinical trials");
+  const s = slide("Appendix: sources (2): guidelines and clinical trials");
   table(s, [
     ["Author / Trial / Year", "Journal / Volume", "Identifier"],
     ["Biggins SW (AASLD 2021)", "Hepatology 74(2):1014–1048", "PMID: 33942342"],
