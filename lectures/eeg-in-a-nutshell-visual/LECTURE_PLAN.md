@@ -1,6 +1,7 @@
 # EEG in a nutshell: planning outline
 
 Status (2026-11-29): visual edition built from the original plan, same content plus four new slides; see README.md. The original deck is in lectures/eeg-in-a-nutshell.
+Published 2026-12-31: neurology review and independent review applied (20-second seizure pages, IIC >1.0 Hz, levetiracetam 40 mg/kg, HE slide without West Haven grades, ESETT exclusions, two spoilers removed).
 
 ## Brief
 
