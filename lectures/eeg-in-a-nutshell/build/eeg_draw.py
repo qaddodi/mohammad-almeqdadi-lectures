@@ -369,26 +369,58 @@ def lpds(seed=41):
 
 def seizure(seed=42):
     p = seizure_page(seed)
-    plot_page(p, "eeg-seizure.png", hl=[(1.4, 3.5, [0, 1, 2, 3], "#C00000", "Starts"), (3.6, 6.8, [0, 1, 2, 3], "#C00000", "Builds up and slows"), (6.9, 9.95, [0, 1, 2, 3, 4, 5, 6, 7], "#C00000", "Spreads")])
+    plot_page(p, "eeg-seizure.png", hl=[(3.9, 8.0, [1, 2], "#C00000", "Starts, left temporal"),
+                                        (8.1, 17.4, [0, 1, 2, 3, 4, 5, 6, 7], "#C00000", "Builds up, slows and spreads"),
+                                        (17.5, 19.95, [1, 2, 3], "#C00000", "Stops")])
 
 
-def seizure_page(seed=42):
-    p = Page(seed=seed).background(alpha=6, theta=6, delta=5, beta=3)
-    # left temporal rhythmic discharge that evolves: 6 Hz small -> 3 Hz large, spreading
-    t = p.t
-    start = 1.5
-    tt = np.clip(t - start, 0, None)
-    freq = np.where(t < start, 0, 6.5 - 3.3 * np.clip(tt / 7.5, 0, 1))
+def evolving_seizure(p, center, onset, end, f0, f1, amp, sigma0=0.22, sigma1=0.42):
+    """A focal seizure drawn the way it looks on paper: low rhythmic theta at the onset site that gets bigger,
+    sharper and slower (f0 -> f1 Hz), recruits neighbouring electrodes with a small delay, stops, and leaves
+    focal delta behind. Each cycle varies in size and timing so neighbouring channels are not copies."""
+    r, t = p.r, p.t
+    dur = end - onset
+    tt = np.clip(t - onset, 0, dur)
+    on = (t >= onset) & (t < end)
+    frac = tt / dur
+    # frequency: steady fall with a small random walk, no perfect sweep
+    walk = np.cumsum(r.standard_normal(p.n)) / np.sqrt(FS) * 0.22
+    walk -= np.convolve(walk, np.ones(FS) / FS, mode="same") * 0.0
+    freq = np.where(on, f0 + (f1 - f0) * frac ** 0.85 + walk - walk[np.argmax(on)], 0)
     ph = 2 * np.pi * np.cumsum(freq) / FS
-    amp = np.where(t < start, 0, 12 + 95 * np.clip(tt / 5, 0, 1))
-    wave = np.sin(ph)
-    wave = np.where(wave > 0, wave ** 3, -np.abs(wave) ** 0.6)  # sharpened
+    k = np.floor(ph / (2 * np.pi)).astype(int)
+    cyc_amp = r.uniform(0.6, 1.3, k.max() + 2)[k]
+    cyc_w = r.uniform(0.8, 1.2, k.max() + 2)[k]
+    env = np.clip(frac / 0.35, 0, 1) ** 1.3 * np.where(frac > 0.92, np.clip((1 - frac) / 0.08, 0, 1), 1)
+    env = np.where(on, 0.12 + 0.88 * env, 0) * (0.8 + 0.2 * np.sin(2 * np.pi * t / r.uniform(2.5, 3.5) + r.uniform(0, 6)))
+    sharp_mix = np.clip((frac - 0.25) / 0.5, 0, 1)            # rounded theta early, sharp-and-slow late
+    phi = np.mod(ph, 2 * np.pi)
+    rounded = np.sin(phi)
+    spike = np.exp(-((phi - 1.3) / (0.32 * cyc_w)) ** 2) * 1.6 - 0.55 * np.exp(-((phi - 3.6) / 1.1) ** 2)
+    wave_core = (1 - sharp_mix) * rounded + sharp_mix * spike + 0.25 * np.sin(2 * phi + r.uniform(0, 6))
+    cx, cy = center
     for i, n in enumerate(NAMES):
         x, y = E[n]
-        d = np.hypot(x + 0.9, y - 0.2)
-        spread = np.exp(-d ** 2 / (2 * (0.25 + 0.3 * np.clip(tt / 7, 0, 1)) ** 2))
-        p.V[i] += -amp * spread * wave
+        d = np.hypot(x - cx, y - cy)
+        lag = d * 0.035                                        # seconds: farther electrodes join a little later
+        idx = np.clip(np.arange(p.n) - int(lag * FS), 0, p.n - 1)
+        sig_w = sigma0 + (sigma1 - sigma0) * np.clip((tt[idx]) / (dur * 0.7), 0, 1)
+        spread = np.exp(-d ** 2 / (2 * sig_w ** 2)) * r.uniform(0.85, 1.15)
+        if spread.max() < 0.01:
+            continue
+        p.V[i] += -amp * spread * env[idx] * cyc_amp[idx] * wave_core[idx]
+    # after it stops: focal delta at the site, background a little flatter there
+    after = np.clip((t - end) / 0.4, 0, 1)
+    g = field(center, 0.45)
+    p.V += np.outer(g, 38 * band(r, p.n, 0.7, 2.2) * after)
     return p
+
+
+def seizure_page(seed=42, dur=20.0):
+    """70F: left temporal seizure on a 20-second page: 4 s of background, about 13 s of seizure
+    (6 Hz down to 3 Hz), then left temporal slowing."""
+    p = Page(dur=dur, seed=seed).background(alpha=6, theta=6, delta=5, beta=3)
+    return evolving_seizure(p, (-0.92, 0.1), 4.0, 17.4, 6.2, 3.0, 85)
 
 
 def burst_suppression(seed=43):
@@ -416,10 +448,14 @@ def iic_strips():
     while k < 9.8: A += 140 * triphasic(t - k) * -1; k += 1 / r.uniform(0.95, 1.05)
     B = bg(); k = 0.3
     while k < 9.9: B += 140 * triphasic(t - k) * -1; k += 1 / r.uniform(1.9, 2.1)
-    C = bg(); k = 0.3
-    while k < 9.9:
+    C = bg(); k = 0.3; nC = 0
+    while k < 9.9:  # sharp waves that speed up and grow, each one a little different in size, width and timing
         f = 2.2 + 1.4 * k / 10
-        C += (110 + 50 * k / 10) * sharp(t - k); k += 1 / f
+        wd = r.uniform(0.75, 1.35)
+        shape = lambda tt, wd=wd: -gauss(tt, 0.0, 0.03 * wd) + 0.2 * gauss(tt, 0.08 * wd, 0.03) - r.uniform(0.15, 0.45) * gauss(tt, 0.2 * wd, 0.07)
+        C += (110 + 50 * k / 10) * r.uniform(0.7, 1.25) * shape(t - k); nC += 1
+        k += 1 / (f * r.uniform(0.88, 1.12))
+    print("strip C:", nC, "discharges in 10 s")
     fig, axs = plt.subplots(3, 1, figsize=(11, 4.6), dpi=200)
     for ax, s in zip(axs, (A, B, C)):
         strip(ax, s, t)

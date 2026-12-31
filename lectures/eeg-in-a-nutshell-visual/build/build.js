@@ -410,7 +410,8 @@ function pairs(s, groups, o) {
       if (!d || d.show === false) return;
       const bh = (h * d.v) / max, bx = cx + (side < 0 ? -bw - 0.04 : 0.04);
       s.addShape(pres.shapes.RECTANGLE, { x: bx, y: y + h - bh, w: bw, h: bh, fill: { color: col }, line: { color: col, width: 0.5 } });
-      s.addText(d.text, { x: bx - 0.35, y: y + h - bh - 0.48, w: bw + 0.7, h: 0.45, fontFace: "Calibri", fontSize: o.labSize || 20, bold: true, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
+      const nl = d.text.split("\n").length;
+      s.addText(d.text, { x: bx - 0.35, y: y + h - bh - 0.03 - 0.45 * nl, w: bw + 0.7, h: 0.45 * nl, fontFace: "Calibri", fontSize: o.labSize || 20, bold: true, align: "center", valign: "bottom", color: "000000", isTextBox: true, margin: 0 });
     });
     s.addText(g.label, { x: cx - slot / 2 + 0.05, y: y + h + 0.08, w: slot - 0.1, h: 0.8, fontFace: "Calibri", fontSize: 18, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
   });
@@ -535,6 +536,7 @@ function patientPage(title, sub, file, alt, side, notes) {
 const TL = (s, t, x, y, w, h, o = {}) => s.addText(t, { x, y, w, h, fontFace: "Georgia", fontSize: o.size || 20, bold: !!o.b, italic: !!o.i,
   align: o.align || "left", valign: o.valign || "top", color: o.color || "000000", highlight: o.hl ? HL : undefined, isTextBox: true, margin: 0 });
 const DRAWN = "Illustrative tracing drawn for this talk (simulated, longitudinal bipolar montage, negative up).";
+const DRAWN_REF = "Illustrative tracing drawn for this talk (simulated, referential montage to the linked ears, A; negative up).";
 // On the answer slide, the same page with the finding shaded and drawn in colour (img/name-hl.png), if there is one
 const hlFile = (f) => (has(f.replace(".png", "-hl.png")) ? f.replace(".png", "-hl.png") : f);
 // Full-width EEG page with a question; the answer line replaces it on step 2
@@ -1012,7 +1014,7 @@ twoStep((step) => {
   table(s, [["", "ACNS 2021"],
     ["Electrographic seizure", "Epileptiform discharges >2.5 Hz for ≥10 s, or definite evolution for ≥10 s"],
     ["Electrographic status", "≥10 min continuous, or ≥20% of any 60 min"],
-    ["Ictal-interictal continuum", "PDs or SW 1.0 to 2.5 Hz for ≥10 s, or slower with plus or fluctuation; LRDA >1 Hz with plus or fluctuation"]],
+    ["Ictal-interictal continuum", "PDs or SW averaging >1.0 to 2.5 Hz over 10 s, or 0.5 to 1.0 Hz with plus or fluctuation; LRDA >1 Hz with plus or fluctuation"]],
     { x: 0.6, y: 1.3, w: W - 1.2, size: 16 });
   pic(s, "criteria-ruler.png", 1.8, 4.05, W - 3.6, 2.85, "Frequency ruler from 0 to 4 Hz with lines at 1.0 and 2.5 Hz, and a strip with a 10-second bracket");
   src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
@@ -1022,18 +1024,18 @@ twoStep((step) => {
   const s = slide("Which one is a seizure?");
   const r = pic(s, step === 2 ? "iic-strips-hl.png" : "iic-strips.png", 1.3, 1.15, W - 1.9, 4.9, "Three single-channel 10-second strips, labeled A, B and C");
   ["A", "B", "C"].forEach((L, i) => TL(s, L, 0.55, r.y + (r.h / 3) * i + r.h / 6 - 0.3, 0.6, 0.6, { b: true, size: 30, align: "center", valign: "middle" }));
-  q(s, step === 1 ? "A, B or C?" : "C: it evolves and goes above 2.5 Hz. B is on the continuum. A is periodic discharges at 1 Hz",
+  q(s, step === 1 ? "A, B or C?" : "C: 28 discharges in 10 seconds, and speeding up. B is on the continuum. A is steady at about 1 Hz",
     6.2, { hl: step === 2, size: step === 2 ? 19 : 24 });
   src(s, DRAWN + " Gray lines are 1 second apart.");
   s.addNotes(step === 1 ? "Three single channels, 10 seconds each. Count the waves between two gray lines, and watch whether anything changes from left to right."
-    : "A: periodic discharges at 1 Hz, steady, not a seizure on its own (one channel can't tell you if they are generalized). B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: sharp waves that speed up from about 2 to 3.5 Hz and get bigger: evolution, a seizure.");
+    : "A: periodic discharges at 1 Hz, steady, not a seizure on its own (one channel can't tell you if they are generalized). B: the same at 2 Hz for the whole 10 seconds: ictal-interictal continuum. C: 28 sharp waves in 10 seconds, so the average is above 2.5 Hz, which makes it a seizure on frequency alone; they also speed up from about 2 to 3.5 Hz and get bigger. Either route counts: more than 2.5 Hz for 10 seconds, or definite evolution for 10 seconds. A single channel is fine for counting, but on a real EEG you would look at the whole page.");
   return s;
 });
 eegQ("70F, not waking up after a fall", "eeg-seizure.png", "What's happening?",
-  "Electrographic seizure, left temporal: rhythmic, builds up, slows and spreads",
+  "Electrographic seizure, left temporal: about 13 seconds, builds up, slows and spreads",
   ["Subdural hematoma on the left, evacuated yesterday. She hasn't woken up. Nobody has seen her shake.",
-    "A nonconvulsive seizure: low-amplitude rhythmic theta in the left temporal chain that gets bigger, slows to delta and spreads to the parasagittal chain. Without the EEG this is 'slow to wake up after surgery'."],
-  null, { map: "map-seizure-left.png", mapCap: "Rhythmic activity at its peak, left temporal", mapAlt: "3D head from the left, red over the left temporal region" });
+    "A nonconvulsive seizure: low-amplitude rhythmic theta in the left temporal chain that gets bigger, slows to delta and spreads to the parasagittal chain, then stops and leaves slowing behind. This page is 20 seconds, twice the usual, so the whole seizure fits: longer than 10 seconds and evolving. Without the EEG this is 'slow to wake up after surgery'."],
+  null, { map: "map-seizure-left.png", mapCap: "3 to 7 Hz power, seconds 10 to 16. It shows the side, not the exact focus", mapAlt: "3D head from the left, red over the left temporal region" });
 eegQ("ICU, day 4, intubated", "eeg-burst-suppression.png", "What is this, and what do you need to know before you read it?",
   "Burst suppression. Know the sedation (propofol, pentobarbital, midazolam) and whether he had a cardiac arrest",
   ["ICU patient, intubated, not waking up.",
@@ -1091,12 +1093,13 @@ twoStep((step) => {
   body(s, [
     "384 children and adults in convulsive status after an adequate benzodiazepine dose",
     "Randomized and blinded to one of three IV drugs",
-    "Doses in mg/kg: levetiracetam 60, fosphenytoin 20 PE, valproate 40",
+    "Doses per kg (maximum): levetiracetam 60 mg (4,500), fosphenytoin 20 mg PE (1,500), valproate 40 mg (3,000)",
+    "Known liver disease or severe kidney disease excluded",
   ], { x: 8.6, w: 4.4, y: 1.55, h: 4.2, size: 18, gap: 10 });
-  q(s, step === 1 ? "Which one works best?" : "None of them. About half respond to any of the three", 6.25, { hl: step === 2, size: 22 });
+  q(s, step === 1 ? "Which one works best?" : "No drug was better. About half responded to each", 6.25, { hl: step === 2, size: 22 });
   src(s, "Kapur J et al. Randomized trial of three anticonvulsant medications for status epilepticus. N Engl J Med 2019;381:2103-13. PMID 31774955.");
   s.addNotes(step === 1 ? "The Established Status Epilepticus Treatment Trial, funded by the NIH. Primary outcome: seizures stopped and the patient more responsive at 60 minutes, without another drug."
-    : "47%, 45% and 46%. The trial stopped early for futility: none was going to beat the others. Hypotension and intubation were a little more frequent with fosphenytoin, deaths a little more frequent with levetiracetam; none of the differences was significant. So you pick by the patient: in liver disease, valproate is the one to avoid. And half didn't respond, which is the next slide.");
+    : "47%, 45% and 46%. The trial stopped early for futility: none was going to beat the others. Hypotension and intubation were a little more frequent with fosphenytoin, deaths a little more frequent with levetiracetam; none of the differences was significant. So you pick by the patient. ESETT excluded known liver disease and severe kidney disease, and valproate is contraindicated in significant hepatic dysfunction: in our patients it's the one to avoid. This is convulsive status after benzodiazepines; it doesn't tell you anything about a diagnostic levetiracetam trial for GPDs. And half didn't respond, which is the next slide.");
   return s;
 });
 twoStep((step) => {
@@ -1217,22 +1220,22 @@ patientPage("Back to our patient", "61M with cirrhosis, day 3", "divider-ward.jp
   } else pic(s, "eeg-61m-day3-zoom.png", 0.6, 1.15, W - 1.2, 4.95, alts[2]);
   q(s, ["Now, what do you see?", "GPDs with triphasic morphology, 1.5 to 2 Hz, frontal maximum, slow background",
     "Three phases (A, B, C), about 1.7 a second, a little later toward the back"][step - 1], 6.2, { hl: step > 1, size: step === 1 ? 22 : 20 });
-  src(s, DRAWN + (step === 2 ? MAPSRC : ""));
+  src(s, step === 3 ? DRAWN_REF : DRAWN + (step === 2 ? MAPSRC : ""));
   s.addNotes(["Go through the order: background, symmetry, reactivity, state, then what's on top.",
     "Slow background, symmetric, no reactivity to voice. On top, generalized periodic discharges at about 1.5 to 2 per second, biggest frontally. A few years ago the report would have said 'triphasic waves, consistent with metabolic encephalopathy', and everybody would have read that as HE.",
-    "Here is what makes them triphasic. One complex at F3: a small negative phase up (A), a big positive phase down (B), and a slower negative phase (C). Count the red marks against the 1-second lines: a little under 2 a second. And they reach the back of the head a few tens of milliseconds after the front, the anterior-posterior lag."][step - 1]);
+    "Here is what makes them triphasic. One complex at F3: a small negative phase up (A), a big positive phase down (B), and a slower negative phase (C). Count the red marks against the 1-second lines: a little under 2 a second. And they reach the back of the head a little over 100 ms after the front: the anterior-posterior lag (ACNS: a consistent delay of more than 100 ms). This view is referential, each electrode against the linked ears, because that's where lag and polarity are read. Neither the morphology nor the lag tells you the cause."][step - 1]);
 });
 twoStep((step) => {
   const s = slide("Is he seizing?");
   pic(s, step === 1 ? "eeg-61m-day3.png" : "eeg-61m-day3-hl.png", 0.6, 1.15, W - 1.2, 4.6, step === 1 ? "His day 3 page" : "His day 3 page with the discharges marked");
   if (step === 1) q(s, "Does it meet the criteria for a seizure?", 6.0);
   else body(s, [
-    { t: "Not by ACNS 2021: 2.5 Hz or less and no evolution", hl: true, b: true, nb: true, align: "center" },
-    { t: "But 1.0 to 2.5 Hz for more than 10 seconds: the ictal-interictal continuum. That's why neurology wants a drug trial", nb: true, align: "center", size: 19 },
+    { t: "No seizure on this page: 2.5 Hz or less and no evolution", hl: true, b: true, nb: true, align: "center" },
+    { t: "GPDs at about 1.7 Hz, more than 1 and up to 2.5 Hz over 10 seconds: the ictal-interictal continuum", nb: true, align: "center", size: 19 },
   ], { x: 0.6, y: 5.8, w: W - 1.2, h: 1.15, size: 21, gap: 4 });
   src(s, DRAWN + " Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29.");
   s.addNotes(step === 1 ? "Use the ruler from earlier: how fast, and does it change?"
-    : "About 1.7 per second, the same for the whole page: not a seizure by the criteria. But the continuum is exactly where patterns like this sit, and a seizure in this range can't be excluded without a treatment trial.");
+    : "About 1.7 per second, the same for the whole page, no evolution: no definite seizure in this epoch. More than 1 and up to 2.5 Hz averaged over 10 seconds puts it on the ictal-interictal continuum. That is a description of the EEG, not a treatment order: whether to do a drug trial depends on the patient, how much of the record it fills and the likely cause. Triphasic morphology doesn't protect against seizures either.");
   return s;
 });
 {
@@ -1295,10 +1298,10 @@ twoStep((step) => {
   const s = slide("The levetiracetam trial");
   pic(s, "eeg-61m-lev.png", 0.6, 1.15, W - 1.2, 4.9, "Two 8-channel pages: before, with periodic discharges, and 15 minutes after IV levetiracetam, with only slow background");
   if (step === 1) q(s, "An hour later he is no more awake. What do you call this?", 6.25, { size: 22 });
-  else q(s, "Possible NCSE: the EEG improves, the patient doesn't (Salzburg)", 6.25, { hl: true, size: 22 });
-  src(s, DRAWN + " Leitinger M et al. Lancet Neurol 2016;15:1054-62.");
-  s.addNotes(step === 1 ? "Same 8 channels, before and after."
-    : "The discharges went away, the patient didn't change. By Salzburg that's possible NCSE, not NCSE. Benzodiazepines and other antiseizure drugs can make GPDs go away whatever the cause. Neurology kept levetiracetam for now; we had already stopped the cefepime.");
+  else q(s, "Possible NCSE at most. Cefepime is still the likely cause", 6.25, { hl: true, size: 22 });
+  src(s, DRAWN + " Leitinger M et al. Lancet Neurol 2016;15:1054-62. Leitinger M et al. Epilepsia 2023;64:2351-60. Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29.");
+  s.addNotes(step === 1 ? "Same 8 channels, before and after. A diagnostic trial: about two thirds to three quarters of a status loading dose, so roughly 40 mg/kg of levetiracetam, given on the EEG, with a set exam before and after and at least 15 minutes of watching."
+    : "The discharges went away, the patient didn't change, and what's left is slow background, not a normal one. By Salzburg that is possible NCSE, not NCSE. ACNS 2021 also wants the pattern to have filled at least 10 continuous minutes or 20% of an hour before the drug, which two 10-second samples can't show. Antiseizure drugs can make GPDs go away in toxic and metabolic encephalopathy without fixing the encephalopathy. So how do you know the discharges were making him worse? You don't; the exam, the background and the next days decide. Don't escalate to anesthetic coma to get rid of this pattern. Neurology kept levetiracetam for now; we had already stopped the cefepime.");
   return s;
 });
 twoStep((step) => {
@@ -1326,10 +1329,10 @@ twoStep((step) => {
   s.addNotes("The whole case on one page. The ammonia barely moved and the creatinine was about the same on day 5 as on day 3. What changed was the cefepime. The EEG followed the drug, and so did he.");
 }
 twoStep((step) => {
-  const s = slide("Grading HE on the EEG");
-  const r = pic(s, "he-strips.png", 1.2, 1.25, 6.6, 4.6, "Four unlabeled 4-second strips, one per grade of hepatic encephalopathy, shown out of order");
-  const lab = [["Grade 3", "Delta, GPDs with triphasic morphology"], ["Covert (grade 1)", "Alpha slows to about 8 Hz"],
-    ["Grade 4", "Low-voltage delta"], ["Grade 2", "Theta, some delta"]];
+  const s = slide("How does the EEG change as HE worsens?");
+  const r = pic(s, "he-strips.png", 1.2, 1.25, 6.6, 4.6, "Four unlabeled 4-second strips with more and more slowing, shown out of order");
+  const lab = [["Third", "Delta, GPDs with triphasic morphology"], ["First, mildest", "Alpha about 8 Hz, the low edge of normal"],
+    ["Fourth, most severe", "Low-voltage delta"], ["Second", "Theta, some delta"]];
   lab.forEach((l, i) => {
     const y = r.y + (r.h / 4) * i + r.h / 8;
     TL(s, "ABCD"[i], 0.5, y - 0.3, 0.6, 0.6, { b: true, size: 26, align: "center", valign: "middle" });
@@ -1339,11 +1342,11 @@ twoStep((step) => {
   if (step === 1) q(s, "Put these in order, mildest first", 6.2);
   else body(s, [
     { t: "B, D, A, C", hl: true, b: true, nb: true, align: "center", size: 22 },
-    { t: "The EEG slows as HE worsens. Sedatives, sepsis and uremia do the same", nb: true, align: "center", size: 19 },
+    { t: "The EEG slows as HE worsens, but it can't give you the grade", nb: true, align: "center", size: 19 },
   ], { x: 0.6, y: 5.95, w: W - 1.2, h: 0.95, gap: 2 });
   src(s, DRAWN + " Single channel, 4 s each, gray lines 1 s apart. Typical findings; the pattern varies.");
   s.addNotes(step === 1 ? "Count waves between the gray lines. One of them has discharges on it."
-    : "Covert HE: the posterior rhythm slows toward 8 Hz. Grade 2: theta takes over. Grade 3: delta, and this is where GPDs with triphasic morphology turn up. Grade 4: slow, then lower in voltage, and in the worst cases suppression. Where the EEG really earns its place in HE: an unexplained coma, myoclonus, a patient not improving on treatment, or the question of seizures.");
+    : "The usual progression: the posterior rhythm slows toward 8 Hz (which can still be normal), then theta takes over, then delta, often with GPDs with triphasic morphology, then slow low-voltage activity and in the worst cases suppression. West Haven grades are clinical, and the EEG follows them only loosely, so don't grade HE from the EEG; covert HE takes in both minimal HE and grade 1. One channel can't show you that a pattern is generalized, and triphasic morphology doesn't belong to one grade. Where the EEG really earns its place in HE: an unexplained coma, myoclonus, a patient not improving on treatment, or the question of seizures.");
   return s;
 });
 {
@@ -1385,10 +1388,10 @@ patientPage("24F, day 2", "Acetaminophen, grade 3 HE, intubated", "divider-icu.j
   s.addNotes("She meets King's College criteria and is listed. On propofol, you can't examine her for seizures, and seizures raise intracranial pressure. Ask the room before the next slide.");
 }
 eegQ("24F, hour 6 of her EEG", "eeg-24f-hour6.png", "The nurse saw nothing. What is this?",
-  "An electrographic seizure: it starts on the right, builds up and spreads",
+  "An electrographic seizure: about 13 seconds, starts right temporal, slows and spreads",
   ["Same patient, propofol running. Nothing moved at the bedside.",
-    "A nonconvulsive seizure in a sedated patient with ALF: low-amplitude rhythmic activity in the right temporal chain that gets bigger and slower and spreads to the right parasagittal chain. Nobody would have known without the EEG. Seizures raise ICP and cerebral oxygen demand, which is the argument the phenytoin trials were testing."],
-  null, { map: "map-seizure-right.png", mapCap: "Rhythmic activity at its peak, right temporal", mapAlt: "3D head from the right, red over the right temporal region" });
+    "A nonconvulsive seizure in a sedated patient with ALF: low-amplitude rhythmic activity in the right temporal chain that gets bigger and slower and spreads to the right parasagittal chain, then stops, with right-sided slowing after. A 20-second page so the whole seizure is on one screen: about 13 seconds, evolving. Nobody would have known without the EEG. Seizures raise ICP and cerebral oxygen demand, which is the argument the phenytoin trials were testing."],
+  null, { map: "map-seizure-right.png", mapCap: "3 to 7 Hz power, seconds 10 to 16. It shows the side, not the exact focus", mapAlt: "3D head from the right, red over the right temporal region" });
 twoStep((step) => {
   const s = slide("Phenytoin in ALF: two trials");
   if (step === 2) {
@@ -1396,14 +1399,14 @@ twoStep((step) => {
     pic(s, "bhatia-2004-title.png", 6.85, 1.2, 5.9, 1.0, "Title block: Bhatia, Batra and Acharya, J Hepatol 2004");
   }
   pairs(s, [
-    { label: "Ellis 2000, London: seizures on the EEG", a: { v: 32, text: "7 of 22", show: step === 2 }, b: { v: 15, text: "3 of 20", show: step === 2 } },
-    { label: "Bhatia 2004, New Delhi: clinical seizures", a: { v: 23, text: "5 of 22", show: step === 2 }, b: { v: 25, text: "5 of 20", show: step === 2 } }],
-    { x: 1.6, y: 3.0, w: 10.1, h: 2.3, max: 40, names: ["Control", "Phenytoin"] });
-  q(s, step === 1 ? "What do you think they found?" : "No survival benefit in either. Monitor the EEG in grade 3 to 4 HE; don't give prophylactic phenytoin", 6.3,
+    { label: "Ellis 2000, London: seizures confirmed on the EEG", a: { v: 32, text: "7 of 22\n32%", show: step === 2 }, b: { v: 15, text: "3 of 20\n15%", show: step === 2 } },
+    { label: "Bhatia 2004, New Delhi: clinical seizures", a: { v: 23, text: "5 of 22\n23%", show: step === 2 }, b: { v: 25, text: "5 of 20\n25%", show: step === 2 } }],
+    { x: 1.6, y: 3.0, w: 10.1, h: 2.3, max: 40, names: ["Control", "Phenytoin"], labSize: 17 });
+  q(s, step === 1 ? "What do you think they found?" : "No survival benefit in either. Consider continuous EEG in grade 3 to 4 HE; don't give prophylactic phenytoin", 6.3,
     { hl: step === 2, size: step === 1 ? 24 : 19 });
   src(s, "Ellis AJ, Wendon JA, Williams R. Hepatology 2000;32:536-41. Bhatia V, Batra Y, Acharya SK. J Hepatol 2004;41:89-96.");
   s.addNotes(step === 1 ? "Both trials randomized 42 patients with ALF to phenytoin or not. Ellis looked for seizures on a bedside EEG monitor, Bhatia at the bedside."
-    : "Ellis at King's: the bedside monitor caught seizures in 7 of 22 controls and 3 of 20 on phenytoin (three more controls were suspected but the electrodes were too poor to confirm), and less cerebral edema at autopsy, but no survival difference. Bhatia at AIIMS: 5 of 22 controls and 5 of 20 on phenytoin had clinical seizures, no difference in edema or survival, about 70% mortality in both. Different endpoints, both small. In grade 3 to 4 HE, and especially once she is sedated and paralyzed, get continuous EEG; treat seizures you find; don't give prophylactic phenytoin.");
+    : "Ellis at King's: the bedside monitor confirmed seizures in 7 of 22 controls and 3 of 20 on phenytoin. Three more controls were suspected but the scalp contact was too poor to confirm, so the abstract and Table 2 say 10 of 22; if someone quotes 10, that's why, and less cerebral edema at autopsy, but no survival difference. Bhatia at AIIMS: 5 of 22 controls and 5 of 20 on phenytoin had clinical seizures, no difference in edema or survival, about 70% mortality in both. Different endpoints, both small. In grade 3 to 4 HE, and especially once she is sedated and paralyzed or has myoclonus or an unexplained change, continuous EEG is reasonable; treat seizures you find; don't give prophylactic phenytoin. Nobody has shown that monitoring everyone improves outcomes.");
   return s;
 });
 twoStep((step) => {
