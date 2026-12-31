@@ -306,8 +306,12 @@ def pmids(prs):
             t, last = text_of(x), 0
             for m in re.finditer(r"PMIDs?:?\s*(\d{6,9})", t):
                 start = max(last, t.rfind("\n", 0, m.start()), m.start() - 300)
-                seen.setdefault(m.group(1), (i, t[start:m.start()].strip(" ;,.[]()\n")))
-                last = m.end()
+                ctx = t[start:m.start()].strip(" ;,.[]()\n")
+                seen.setdefault(m.group(1), (i, ctx))
+                more = re.match(r"(?:\s*[/,]\s*\d{7,9}\b)+", t[m.end():])   # "PMID 111 / 222"
+                for pid in re.findall(r"\d{7,9}", more.group(0)) if more else []:
+                    seen.setdefault(pid, (i, ctx))
+                last = m.end() + (more.end() if more else 0)
     ids, data = list(seen), {}
     for k in range(0, len(ids), 100):
         url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ",".join(ids[k:k + 100])
