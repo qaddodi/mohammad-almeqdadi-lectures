@@ -601,9 +601,9 @@ twoStep((step) => {
 });
 twoStep((step) => {
   const s = slide("Hour 0 ECG");
-  spot(s, "ecg-flutter-21.png", 0.6, 1.2, W - 1.2, 4.4, "12-lead ECG, regular narrow-complex tachycardia at 148",
-    step === 1 ? "12-lead ECG at Hour 0, de-identified (ecg-flutter-21.png)"
-      : "Same ECG with the flutter waves marked in II, III, aVF and V1 (ecg-flutter-21-marked.png)");
+  spot(s, "ecg-hour0.png", 0.6, 1.2, W - 1.2, 4.4, "12-lead ECG, regular narrow-complex tachycardia at 148",
+    step === 1 ? "12-lead ECG at Hour 0, de-identified (ecg-hour0.png)"
+      : "Same ECG with the flutter waves marked in II, III, aVF and V1 (ecg-hour0-marked.png)");
   q(s, step === 1 ? "What's the rhythm?" : "Atrial flutter with 2:1 conduction", 5.85, { hl: step === 2 });
   s.addNotes(step === 1 ? "Give them time. Most of the room will say sinus tachycardia, like triage did."
     : "Typical flutter goes around the tricuspid annulus at about 300 per minute. With 2:1 block the ventricle runs at about 150 and stays there. Every other flutter wave hides in the QRS or the T wave, so look at the inferior leads and V1, and look for a second P wave. If you can't tell, adenosine or a vagal maneuver slows AV conduction for a few seconds and the flutter waves show. A fixed rate near 150 is flutter until proven otherwise.");
@@ -721,7 +721,7 @@ twoStep((step) => {
 twoStep((step) => {
   const s = slide("Which rhythms?");
   table(s, [["Rhythm", "Can it cause cardiomyopathy?"],
-    ["Atrial fibrillation", ans(step, { t: "Yes, the most common, even when rate controlled", b: true })],
+    ["Atrial fibrillation", ans(step, { t: "Yes, the most common", b: true })],
     ["Atrial flutter", ans(step, { t: "Yes, the next most common", b: true })],
     ["Focal atrial tachycardia", ans(step, "Yes")],
     ["AVRT, PJRT, AVNRT", ans(step, "Yes")],
@@ -765,13 +765,12 @@ ext(() => twoStep((step) => {
   const s = slide("How long does it take?");
   gantt(s, { x: 0.6, y: 1.9, w: W - 1.2, labelW: 3.6, rowH: 0.95, ticks: ["0", "1 mo", "2 mo", "3 mo", "4 mo"],
     rows: [
-      { label: "Develops", from: 0.1, to: 4.0, text: "3 to 120 days from the start of the tachycardia", fill: SLATE, dark: true },
+      { label: "Develops", from: 0.1, to: 4.0, text: "Fast, constant tachycardia: 3 to 120 days", fill: SLATE, dark: true },
       { label: "EF recovers", from: 1.0, to: 3.0, text: "4 to 12 weeks after it stops" },
     ] });
-  TL(s, "Diagnosis confirmed when the EF is better within 6 months of getting rid of the arrhythmia", 4.2, 4.3, 8.4, 0.9, { size: 20, b: true });
   pic(s, "pocket-notebook.jpg", 0.7, 4.1, 3.0, 2.7, "Watercolor of a pocket notebook");
   src(s, "Shoureshi P, Tan AY, Koneru J, et al. J Am Coll Cardiol 2024;83:2214-32, PMID 38811098.");
-  s.addNotes("In the clinical series it took anywhere from 3 days to 4 months to develop. In Watanabe's 12 patients the mean time from tachycardia to heart failure was 26 days. Recovery usually starts within weeks; most of it is there by 3 months. The diagnosis is made only when the EF comes back, within 6 months of getting rid of the arrhythmia.");
+  s.addNotes("In the clinical series it took anywhere from 3 days to 4 months to develop. In Watanabe's 12 patients the mean time from tachycardia to heart failure was 26 days. That is for a fast, incessant tachycardia. Frequent PVCs and slower or intermittent rhythms take months to years, as in Packer's patients and in Patient A at year 2. Recovery usually starts within weeks; most of it is there by 3 months.");
 }
 twoStep((step) => {
   const s = slide("Pig hearts paced at 240 for 3 weeks");
@@ -820,32 +819,15 @@ twoStep((step) => {
 twoStep((step) => {
   const s = slide("TIC or idiopathic DCM?");
   table(s, [["", "TIC (n=21)", "Idiopathic DCM (n=21)"],
-    ["EF better by ≥15% after treatment", ans(step, { t: "All", b: true }), ans(step, "None")],
+    ["LVEF up ≥15 points after treatment", ans(step, { t: "All", b: true }), ans(step, "None")],
     ["EF before and after", ans(step, "30% → 58%"), ans(step, "No change")],
-    ["LV size", ans(step, { t: "Smaller", b: true }), ans(step, "Larger")],
+    ["LVEDD", ans(step, { t: "≤61 mm in all", b: true }), ans(step, "≤61 mm in 29%")],
     ["Heart transplant", ans(step, "0"), ans(step, { t: "4 (19%)", red: true })]],
     { x: 0.8, y: 1.5, w: W - 1.6, size: 20 });
   if (step === 1) q(s, "What looks different?", 4.6);
-  else q(s, "LVEDD ≤61 mm: sensitivity 100%, specificity 71% for TIC", 4.6, { hl: true });
+  else q(s, "A smaller LV favors TIC. One small study", 4.75, { hl: true });
   src(s, "Jeong YH et al. Clin Cardiol 2008;31:172-8, PMID 18404727. Seoul; AF in 12, flutter in 5, atrial tachycardia in 3, SVT in 1.");
-  s.addNotes("Small single-center study, but the point holds in other series: a ventricle that is very weak but not very big suggests a process of weeks to months, not years. In the multivariable model LVEDD was the only independent predictor. Patient A's LVEDD is 56 mm. Rate control and rhythm control did equally well in this study, which is older than the ablation trials.");
-  return s;
-});
-twoStep((step) => {
-  const s = slide("Does scar on MRI matter?");
-  vbars(s, [
-    { label: "No LGE", v: 73, show: step === 2 },
-    { label: "LGE", v: 29, show: step === 2, color: SLATE },
-  ], { x: 0.6, y: 1.9, w: 5.8, h: 3.5, max: 100 });
-  TL(s, "EF normal 6 months after AF ablation", 0.6, 1.3, 5.8, 0.4, { align: "center", size: 18, color: GREY });
-  vbars(s, [
-    { label: "TIC from PVCs/VT (19)", v: 5, show: step === 2 },
-    { label: "Primary CM (5)", v: 80, show: step === 2, color: SLATE },
-  ], { x: 6.9, y: 1.9, w: 5.8, h: 3.5, max: 100 });
-  TL(s, "LGE on cardiac MRI", 6.9, 1.3, 5.8, 0.4, { align: "center", size: 18, color: GREY });
-  if (step === 2) q(s, "No scar, better odds of full recovery", 6.25, { hl: true });
-  src(s, "Prabhu S et al. (CAMERA-MRI) J Am Coll Cardiol 2017;70:1949-61, PMID 28855115. Hasdemir C et al. PACE 2012;35:465-70, PMID 22303908.");
-  s.addNotes("Left: the ablation arm of CAMERA-MRI. Without ventricular LGE, 73% had a normal EF at 6 months; with LGE, 29%. Right: in idiopathic ventricular arrhythmias, only 1 of 19 patients whose EF recovered had LGE, against 4 of 5 whose EF did not. LGE doesn't rule TIC out, but it lowers the odds of full recovery.");
+  s.addNotes("Small single-center study, but the point holds in other series: a ventricle that is very weak but not very big suggests a process of weeks to months, not years. An LVEDD of 61 mm or less had a sensitivity of 100% and a specificity of 71% for TIC (AUC 0.91), but the cutoff was derived in these same 42 patients, so treat it as a hint, not a rule. In the multivariable model LVEDD was the only independent predictor. The diagnosis is made in retrospect, when the EF recovers after rate or rhythm control. Patient A's LVEDD is 56 mm. Rate control and rhythm control did equally well in this study, which is older than the ablation trials.");
   return s;
 });
 ext(() => {
@@ -888,34 +870,35 @@ twoStep((step) => {
 
 // ---------------------------------------------------------------- Treatment
 sec("Treatment");
-mcq("HR 148, BP 104/72, EF 25%", "Which one would you avoid?", ["Diltiazem drip", "IV metoprolol, small doses", "IV amiodarone", "Digoxin"], 0, { file: "echo-machine.png", alt: "Watercolor of an echo machine beside an exam bed" },
-  "Diltiazem and verapamil are Class 3: Harm with an EF under 40% (2023 AF guideline, recommendation 11): they worsen heart failure. Beta-blocker if the blood pressure allows; start low. IV amiodarone is reasonable for acute rate control when a beta-blocker is not tolerated or not working (2a). Digoxin is reasonable as an add-on (2a). Anticoagulate: flutter carries the same stroke risk rules as AF, and you will need a TEE before cardioversion if he has been in flutter more than 48 hours.",
+mcq("HR 148, BP 104/72, EF 25%", "Warm and congested, SpO2 94% on room air. Which one would you avoid?", ["Diltiazem drip", "IV metoprolol, small doses", "IV amiodarone", "Digoxin"], 0, { file: "echo-machine.png", alt: "Watercolor of an echo machine beside an exam bed" },
+  "Diltiazem and verapamil are Class 3: Harm with an EF under 40% (2023 AF guideline, section 9.2): they worsen heart failure. He is perfusing, so a beta-blocker is reasonable with care, in small doses: metoprolol tartrate 2.5 to 5 mg IV over 2 minutes, up to 3 doses (Table 21). IV amiodarone for acute rate control when a beta-blocker is ineffective or contraindicated is a 2a in AF with HF (section 9.2), but only a 2b in decompensated HF or critical illness (section 7.2.1), which is where he is. It can also cardiovert him, so first know how long he has been in flutter and settle anticoagulation: 150 to 300 mg IV over 1 hour, then 10 to 50 mg/h. Digoxin is reasonable as an add-on (2a) but slow. If he becomes unstable: synchronized cardioversion. Flutter follows the AF stroke rules. Flutter for 48 hours or more, or of unknown duration: 3 weeks of therapeutic anticoagulation or a TEE before elective cardioversion, and anticoagulation for at least 4 weeks after (1). The 2024 ESC AF guideline uses 24 hours as the cutoff.",
   "Joglar JA et al. 2023 ACC/AHA/ACCP/HRS AF guideline. Circulation 2024;149:e1-e156, PMID 38033089.");
 twoStep((step) => {
   const s = slide("Rate or rhythm?");
   if (step === 1) q(s, "Rate control or rhythm control?", 3.4, { x: 0.6, w: 7.4 });
   else {
     q(s, "Rhythm", 1.45, { x: 0.6, w: 7.4, hl: true, size: 28 });
-    table(s, [["New HFrEF with AF: early rhythm control", { t: "Class 1", b: true }],
+    table(s, [["New HFrEF + AF: early rhythm control", { t: "Class 1", b: true }],
+      ["Flutter + tachycardiomyopathy: ablation", { t: "Class I", b: true }],
       ["Typical flutter: isthmus ablation", "91% acute success"],
-      ["AF after flutter ablation", { t: "34%", red: true }]],
+      ["AF after flutter ablation, mean 14 months", { t: "34%", red: true }]],
       { x: 0.6, y: 2.4, w: 7.4, size: 18, bump: 0, header: false, minRowH: 0.75 });
   }
   spot(s, "ep-lab.png", 8.3, 1.3, 4.6, 5.4, "Watercolor of an electrophysiology lab table under a fluoroscopy arm", "Gemini spot: EP lab table under a fluoroscopy C-arm (ep-lab.png)");
-  src(s, "Joglar JA et al. Circulation 2024;149:e1-e156, PMID 38033089. Pérez FJ et al. Circ Arrhythm Electrophysiol 2009;2:393-401, PMID 19808495 (158 studies, 10,719 patients).");
-  s.addNotes("Rhythm. The guideline recommendation is written for AF and the flutter evidence points the same way. Typical flutter is one of the most curable arrhythmias: acute success about 91% in the meta-analysis, and recurrence fell to about 7% with modern catheters. Warn him about AF later: a third of patients develop it after flutter ablation, half of those who had AF before.");
+  src(s, "2023 ACC/AHA AF: Joglar JA et al. Circulation 2024;149:e1-e156, PMID 38033089. 2019 ESC SVT: Brugada J et al. Eur Heart J 2020;41:655-720, PMID 31504425. Pérez FJ et al. Circ Arrhythm Electrophysiol 2009;2:393-401, PMID 19808495 (158 studies, 10,719 patients).");
+  s.addNotes("Rhythm. The 2023 Class 1 is written for AF. For flutter the 2019 ESC SVT guideline recommends catheter ablation for persistent flutter or when flutter has lowered the EF through a tachycardiomyopathy (Class I, level B). Typical flutter is one of the most curable arrhythmias: acute success 91.1% in the meta-analysis, and recurrence fell to about 7% with modern catheters. Warn him about AF later: 33.6% developed AF over a mean of 14 months, 52.7% of those who had AF before and 23.1% of those who had not.");
   return s;
 });
 {
   const s = slide("What we did");
   table(s, [["When", "What"],
-    ["Hour 0", "Heparin, metoprolol tartrate 12.5 mg, IV furosemide"],
-    ["Day 2", "TEE, cardioversion, cavotricuspid isthmus ablation"],
-    ["Day 2 on", "Metoprolol succinate, sacubitril/valsartan, spironolactone, dapagliflozin"],
+    ["Hour 0", "Heparin, metoprolol tartrate 12.5 mg PO, IV furosemide"],
+    ["Day 2", "On heparin; TEE without thrombus, cardioversion, cavotricuspid isthmus ablation"],
+    ["Day 2 on", "Metoprolol succinate, sacubitril/valsartan, spironolactone, dapagliflozin, as tolerated"],
     ["Week 1", "NT-proBNP 5,200 → 1,900"],
-    ["Discharge", "Apixaban, wearable defibrillator discussed"]],
-    { x: 0.8, y: 1.5, w: W - 1.6, size: 20 });
-  s.addNotes("GDMT goes on as for any HFrEF; it helps reverse remodeling whatever the cause. Anticoagulation continues at least 4 weeks after cardioversion and then by CHA2DS2-VASc. A wearable defibrillator is an option in the gap before re-imaging; it is a discussion, not a rule.");
+    ["Discharge", "Apixaban for at least 4 weeks, then by CHA2DS2-VASc"]],
+    { x: 0.8, y: 1.4, w: W - 1.6, size: 18 });
+  s.addNotes("GDMT goes on as for any HFrEF, started low and added one at a time as blood pressure, creatinine and potassium allow; it helps reverse remodeling whatever the cause. He had been in flutter an unknown time, so he went to the TEE on therapeutic heparin. In the EP lab the isthmus ablation alone often ends the flutter; we cardioverted first. Anticoagulation continues at least 4 weeks after cardioversion and then by CHA2DS2-VASc.");
 }
 ext(() => twoStep((step) => {
   const s = slide("Will his EF come back?");
@@ -934,10 +917,11 @@ ext(() => twoStep((step) => {
 twoStep((step) => {
   const s = slide("Should he get an ICD now?");
   table(s, [["", "Hour 0", "Month 3"], ["LVEF", { t: "25%", red: true }, "?"]], { x: 0.6, y: 1.6, w: 7.2, size: 22 });
-  if (step === 2) body(s, [{ t: "No. Re-image after ≥3 months of GDMT", hl: true, b: true, nb: true }, "Primary-prevention ICD criteria apply after that", "Wearable defibrillator in the meantime, case by case"], { x: 0.6, y: 3.2, w: 7.2, h: 3.0, size: 22, gap: 12 });
-  spot(s, "wearable-defibrillator.png", 8.2, 1.3, 4.7, 5.4, "Watercolor of a wearable defibrillator vest folded on a chair", "Gemini spot: wearable defibrillator vest on a chair (wearable-defibrillator.png)");
+  if (step === 2) body(s, [{ t: "No. Decide after ≥3 months of GDMT", hl: true, b: true, nb: true }, "Repeat the echo earlier, at 4 to 8 weeks", "Wearable defibrillator: not routine; we discussed it", "Survived VT or VF: a different question"], { x: 0.6, y: 3.2, w: 7.2, h: 3.2, size: 20, gap: 10 });
+  if (step === 1) spot(s, "echo-machine.png", 8.2, 1.3, 4.7, 5.4, "Watercolor of an echo machine beside an exam bed", "Gemini spot: echo machine beside an exam bed (echo-machine.png)");
+  else spot(s, "wearable-defibrillator.png", 8.2, 1.3, 4.7, 5.4, "Watercolor of a wearable defibrillator vest folded on a chair", "Gemini spot: wearable defibrillator vest on a chair (wearable-defibrillator.png)");
   src(s, "Al-Khatib SM et al. 2017 AHA/ACC/HRS VA guideline. J Am Coll Cardiol 2018;72:e91-e220, PMID 29097296. Pizzale S et al. 2009, PMID 19668781.");
-  s.addNotes("Primary-prevention ICD criteria are for an EF of 35% or less despite at least 3 months of GDMT. In TIC many patients cross that line on the way up, as in the flutter series. Sudden death after recovery does happen (Nerheim), which is why the wearable comes up, but there is no trial in TIC.");
+  s.addNotes("This is primary prevention. Primary-prevention ICD criteria are for an EF of 35% or less despite at least 3 months of GDMT. In TIC many patients cross that line on the way up, as in the flutter series, so an earlier echo at 4 to 8 weeks after the rhythm is fixed tells you where he is heading. We booked his at 6 weeks and 3 months. Sudden death after recovery does happen (Nerheim), which is why the wearable comes up, but there is no trial in TIC. The 2017 guideline gives the wearable a 2b for newly diagnosed nonischemic or secondary cardiomyopathy; it weighs more with syncope, nonsustained VT, scar on MRI, or an EF that is not moving. A patient who survived VT or VF needs a secondary-prevention assessment, not this one.");
   return s;
 });
 twoStep((step) => {
@@ -952,7 +936,7 @@ twoStep((step) => {
     ["AST / ALT, bilirubin", { t: "86 / 104, 2.6", red: true }, ans(step, "Normal")]],
     { x: 1.2, y: 1.4, w: W - 2.4, size: 18 });
   if (step === 2) q(s, "This was tachycardia-induced cardiomyopathy", 5.95, { hl: true });
-  s.addNotes("Now we can answer the question from the beginning: the flutter came first. Look back at your vote. Note the LV is barely smaller; the EF recovered faster than the size. That matters later.");
+  s.addNotes("Now we can answer the question from the beginning: the flutter came first. Someone will ask: he also got four heart failure drugs, so how do you know? GDMT helps, but an EF going from 25% to 55% in 3 months, in an LV that was never very big, with no scar, and the drop back to 30% within 3 weeks of AF at year 2 all point to the rhythm. Look back at your vote. Note the LV is barely smaller; the EF recovered faster than the size. That matters later.");
   return s;
 });
 
@@ -1004,6 +988,23 @@ paperQ("CAMERA-MRI, 2017", "camera-mri-title.png", "Prabhu S et al. Catheter abl
   "This is the trial for Patient C. Persistent AF, EF 45% or less with no other explanation, and the rate already optimized. Ablation (pulmonary vein and posterior wall isolation) vs continued rate control. At 6 months the EF rose 18 points vs 4.4, and was normal in 58% vs 9%. Without LGE, 73% normalized. At 4 years the ablation group was still ahead (+16.4 vs +8.6), even though AF had come back in 57% at a low burden. Done in Australia, 68 patients, MRI-measured EF.",
   { setup: ["68 patients, persistent AF, unexplained EF ≤45%, rate already controlled", "Ablation vs continued rate control"] });
 twoStep((step) => {
+  const s = slide("Does scar on MRI matter?");
+  vbars(s, [
+    { label: "No LGE", v: 73, show: step === 2 },
+    { label: "LGE", v: 29, show: step === 2, color: SLATE },
+  ], { x: 0.6, y: 1.9, w: 5.8, h: 3.5, max: 100 });
+  TL(s, "EF normal 6 months after AF ablation", 0.6, 1.3, 5.8, 0.4, { align: "center", size: 18, color: GREY });
+  vbars(s, [
+    { label: "TIC from PVCs/VT (19)", v: 5, show: step === 2 },
+    { label: "Primary CM (5)", v: 80, show: step === 2, color: SLATE },
+  ], { x: 6.9, y: 1.9, w: 5.8, h: 3.5, max: 100 });
+  TL(s, "LGE on cardiac MRI", 6.9, 1.3, 5.8, 0.4, { align: "center", size: 18, color: GREY });
+  if (step === 2) q(s, "No scar, better odds of full recovery", 6.25, { hl: true });
+  src(s, "Prabhu S et al. (CAMERA-MRI) J Am Coll Cardiol 2017;70:1949-61, PMID 28855115. Hasdemir C et al. PACE 2012;35:465-70, PMID 22303908.");
+  s.addNotes("Left: the ablation arm of CAMERA-MRI. Without ventricular LGE, 73% had a normal EF at 6 months; with LGE, 29%. Right: in idiopathic ventricular arrhythmias, only 1 of 19 patients whose EF recovered had LGE, against 4 of 5 whose EF did not. LGE doesn't rule TIC out, but it lowers the odds of full recovery.");
+  return s;
+});
+twoStep((step) => {
   const s = slide("What about the atria?");
   body(s, [
     "Normal LA volume index: ≤34 mL/m²",
@@ -1018,9 +1019,9 @@ twoStep((step) => {
     { label: "Rate control, 6 months", v: 55.6, text: "56", color: SLATE, show: step === 2 }],
     { x: 6.5, y: 2.0, w: 6.4, h: 3.0, max: 70 });
   if (step === 1) q(s, "What happens to the atrium?", 6.2, { x: 0.6, w: 5.6, size: 22 });
-  else q(s, "Ablation: 12 mL/m² smaller. Rate control: no change", 6.2, { x: 0.6, w: W - 1.2, size: 22, hl: true });
+  else q(s, "Ablation: 54 to 43. Rate control: no change", 6.2, { x: 0.6, w: W - 1.2, size: 22, hl: true });
   src(s, "Prabhu S et al. J Am Coll Cardiol 2017;70:1949-61, PMID 28855115 (Table 2). Lang RM et al. J Am Soc Echocardiogr 2015;28:1-39, PMID 25559473. Roy D 2008; Marrouche NF 2018; Sohns C 2023 (baseline tables).");
-  s.addNotes("The trial patients all had big atria: a mean or median LA diameter of 48 to 50 mm in AF-CHF, CASTLE-AF and CASTLE-HTx, and an LA volume index of 54 mL/m² in CAMERA-MRI, against a normal of 34 or less (ASE/EACVI 2015; index the volume, the diameter underestimates). In CAMERA-MRI the LA volume index fell by 12 mL/m² with ablation and did not change with rate control (P <0.0001). The atrium remodels in both directions: AF makes it bigger, and sinus rhythm lets it shrink.");
+  s.addNotes("The trial patients all had big atria: a mean or median LA diameter of 48 to 50 mm in AF-CHF, CASTLE-AF and CASTLE-HTx, and an LA volume index of 54 mL/m² in CAMERA-MRI, against a normal of 34 or less (ASE/EACVI 2015; index the volume, the diameter underestimates). In CAMERA-MRI the LA volume index fell from 54 to 43 mL/m² with ablation and did not change with rate control (P <0.0001). The atrium remodels in both directions: AF makes it bigger, and sinus rhythm lets it shrink.");
   return s;
 });
 ext(() => paperQ("CASTLE-HTx, 2023", "castle-htx-title.png", "Sohns C et al. Catheter ablation in end-stage heart failure with atrial fibrillation. N Engl J Med 2023",
@@ -1028,24 +1029,9 @@ ext(() => paperQ("CASTLE-HTx, 2023", "castle-htx-title.png", "Sohns C et al. Cat
     TL(s, "Death, LVAD or urgent transplant", R.x, R.y, R.w, 0.4, { align: "center", size: 18, color: GREY });
     vbars(s, [{ label: "Ablation + GDMT", v: 8, text: "8%" }, { label: "GDMT", v: 30, text: "30%", color: SLATE }], { x: R.x, y: R.y + 0.9, w: R.w, h: 3.6, max: 40 });
   },
-  "Sohns C et al. N Engl J Med 2023;389:1380-9, PMID 37634135. One center in Germany; stopped early for efficacy.",
+  "Sohns C et al. N Engl J Med 2023;389:1380-9, PMID 37634135. One center in Germany; median 18 months; stopped early for efficacy.",
   "194 patients referred for heart transplant evaluation with symptomatic AF. Ablation plus GDMT vs GDMT alone. 8% vs 30% for death, LVAD or urgent transplant, HR 0.24; all-cause death 6% vs 20%. One center, open label, stopped early, so the effect is probably smaller than this. Still: check the rhythm before listing someone for a heart.",
   { setup: ["194 patients with end-stage HF referred for heart transplant, with AF", "Ablation + GDMT vs GDMT alone"] }));
-{
-  const s = slide("What the 2023 guideline says");
-  table(s, [["Recommendation", "Class"],
-    ["New HFrEF with AF: suspect arrhythmia-induced CM, early rhythm control", { t: "1", b: true }],
-    ["Ablation in selected AF + HFrEF on GDMT", { t: "1", b: true }],
-    ["Diltiazem or verapamil when EF <40%", { t: "3: Harm", red: true }],
-    ["Digoxin or IV amiodarone for rate control in HF", "2a"],
-    ["After recovery: long-term rhythm surveillance", "2a"],
-    ["Suspected TIC on rate control: HR <80 at rest, <110 with exercise", "2b"],
-    ["Rate control fails: AV node ablation + biventricular pacing", "2a"],
-    ["After AV node ablation: conduction system pacing instead of biventricular", "2b"]],
-    { x: 0.6, y: 1.35, w: W - 1.2, size: 18 });
-  src(s, "Joglar JA et al. 2023 ACC/AHA/ACCP/HRS AF guideline. Circulation 2024;149:e1-e156, PMID 38033089 (section 9.2, paraphrased).");
-  s.addNotes("Paraphrased from section 9.2. The two Class 1 recommendations are the practice change: suspect it in every new HFrEF with AF, and use ablation in the right patient. For rate targets the evidence is weak: RACE II showed lenient control (<110 at rest) was as good as strict control (<80) in permanent AF, but those were not TIC patients, so in suspected TIC the guideline allows a stricter target.");
-}
 ext(() => twoStep((step) => {
   const s = slide("When rhythm control fails");
   body(s, [{ t: "133 patients, permanent AF, narrow QRS, HF admission in the past year", nb: true }, "AV junction ablation + CRT vs drugs for rate control"], { x: 0.6, y: 1.4, w: W - 1.2, h: 1.0, size: 20 });
@@ -1068,11 +1054,27 @@ twoStep((step) => {
     { label: "Biventricular, 6 months", v: 46, text: "46", color: SLATE, show: step === 2 }],
     { x: 2.5, y: 2.95, w: 8.3, h: 2.2, max: 60 });
   if (step === 1) q(s, "What do you think?", 6.2, { size: 22 });
-  else q(s, "Same EF gain. Paced QRS 14 ms narrower, shorter procedure", 6.2, { hl: true, size: 22 });
+  else q(s, "Same LVEF result at 6 months (noninferior). QRS 14 ms narrower", 6.2, { hl: true, size: 22 });
   src(s, "Žižek D et al. (CONDUCT-AF) Eur Heart J 2026, online Oct 6, PMID 42834810. 10 centers in Europe; non-inferiority. His bundle: Huang W et al. (ALTERNATIVE-AF) Heart Rhythm 2022;19:1948-55, PMID 35843465.");
-  s.addNotes("CONDUCT-AF was published this October: 82 patients with refractory AF, EF under 50%, narrow QRS and NT-proBNP over 600, randomized to left bundle branch area pacing or biventricular pacing after AV node ablation. EF went from 36% to 46% with left bundle pacing and from 34% to 46% with biventricular pacing; the difference was 0.4 points, so left bundle pacing was non-inferior. Heart failure events were similar, the paced QRS was 14 ms narrower, and procedure and fluoroscopy times were shorter. Before that, ALTERNATIVE-AF (50 patients, crossover) found His bundle pacing a little better than biventricular for EF. The 2023 AF guideline gives conduction system pacing a 2b here; that was written before CONDUCT-AF.");
+  s.addNotes("CONDUCT-AF was published this October: 82 patients with refractory AF, EF under 50%, narrow QRS and NT-proBNP over 600, randomized to left bundle branch area pacing or biventricular pacing after AV node ablation. EF went from 36% to 46% with left bundle pacing and from 34% to 46% with biventricular pacing; the difference was 0.4 points, so left bundle pacing was non-inferior. Heart failure events were similar, the paced QRS was 14 ms narrower, and procedure and fluoroscopy times were shorter. Before that, ALTERNATIVE-AF (50 patients, crossover) found His bundle pacing a little better than biventricular for EF. The 2023 AF guideline gives conduction system pacing a 2b here; that was written before CONDUCT-AF. Don't stretch this to every patient with LBBB: in PhysioSync-HF (173 patients with HFrEF and LBBB, not AV node ablation) conduction system pacing did worse than biventricular pacing on the primary outcome (abstract only).");
   return s;
 });
+{
+  const s = slide("What the 2023 guideline says");
+  table(s, [["Recommendation", "Class", "Level"],
+    ["New HFrEF with AF: suspect arrhythmia-induced CM, early rhythm control", { t: "1", b: true }, "B-NR"],
+    ["AF + HFrEF on GDMT, reasonable expectation of benefit: ablation", { t: "1", b: true }, "A"],
+    ["Diltiazem or verapamil when EF <40%", { t: "3: Harm", red: true }, "B-R"],
+    ["Digoxin: added on, or alone if other agents are not tolerated", "2a", "B-R"],
+    ["IV amiodarone, acute: beta-blocker or CCB ineffective or contraindicated", "2a", "B-NR"],
+    ["After recovery: long-term rhythm surveillance", "2a", "B-NR"],
+    ["Suspected TIC on rate control: HR <80 at rest, <110 with moderate exercise", "2b", "B-NR"],
+    ["EF <50%, rate refractory, rhythm control failed: AV node ablation + biventricular pacing", "2a", "B-R"],
+    ["After AV node ablation: conduction system pacing instead of biventricular", "2b", "C-LD"]],
+    { x: 0.6, y: 1.3, w: W - 1.2, size: 16 });
+  src(s, "Joglar JA et al. 2023 ACC/AHA/ACCP/HRS AF guideline. Circulation 2024;149:e1-e156, PMID 38033089 (section 9.2, paraphrased).");
+  s.addNotes("Paraphrased from section 9.2. In patients who are critically ill or in decompensated heart failure (section 7.2.1) IV amiodarone for acute rate control is a 2b, and remember it can convert the rhythm. The AV node ablation row also covers patients who are not candidates for rhythm control. The two Class 1 recommendations are the practice change: suspect it in every new HFrEF with AF, and use ablation in the right patient. For rate targets the evidence is weak: RACE II showed lenient control (<110 at rest) was as good as strict control (<80) in permanent AF, but those were not TIC patients, so in suspected TIC the guideline allows a stricter target.");
+}
 {
   const s = slide("Patient C, 6 months later");
   table(s, [["", "Before", "6 months after ablation"],
@@ -1149,20 +1151,21 @@ twoStep((step) => {
     ["LVEDD", ans(step, ">63 mm"), "58 mm"]],
     { x: 1.0, y: 1.6, w: W - 2.0, size: 21 });
   if (step === 2) { q(s, "She has none of the three", 4.4, { hl: true }); TL(s, "Any one of them: sensitivity 85%, specificity 98% for not normalizing", 0.9, 5.2, W - 1.8, 0.5, { align: "center", size: 18, color: GREY }); }
-  src(s, "Penela D et al. Heart Rhythm 2017;14:1864-70, PMID 28756100. 155 patients ablated for PVCs with a low EF.");
+  src(s, "Penela D et al. Heart Rhythm 2017;14:1864-70, PMID 28756100. 155 patients ablated for PVCs with a low EF; cutoffs from the 81 without known heart disease.");
   s.addNotes("Of the patients without known heart disease, about half normalized after PVCs were gone (pure PVC-induced) and half improved only partly (PVC-worsened). A wide QRS, a low burden or a big ventricle points to a cardiomyopathy that was there first. She has none of the three. She had her RVOT focus ablated; EF 58% at 4 months.");
   return s;
 });
 ext(() => {
   const s = slide("What the ESC guideline says");
-  table(s, [["2022 ESC ventricular arrhythmia guideline", "Wording"],
-    ["Unexplained low EF and PVC burden ≥10%: think of PVC-induced CM", "Should be considered"],
-    ["Suspected PVC-induced CM: cardiac MRI", "Should be considered"],
-    ["CM from frequent, mostly monomorphic PVCs: catheter ablation", { t: "Is recommended", b: true }]],
+  table(s, [["2022 ESC ventricular arrhythmia guideline", "Class"],
+    ["Unexplained low EF, PVC burden ≥10%: suspect PVC-induced CM", "IIa C"],
+    ["Suspected PVC-induced CM: cardiac MRI", "IIa B"],
+    ["CM from frequent, mostly monomorphic PVCs: catheter ablation", { t: "I C", b: true }],
+    ["Heart disease + PVCs adding to the CM: ablation or amiodarone", "IIa B"]],
     { x: 0.6, y: 1.6, w: 7.5, size: 16 });
   spot(s, "ep-lab.png", 8.4, 1.3, 4.5, 5.3, "Watercolor of an electrophysiology lab table under a fluoroscopy arm", "Gemini spot: EP lab table under a fluoroscopy C-arm (ep-lab.png)");
-  src(s, "Zeppenfeld K et al. Eur Heart J 2022;43:3997-4126, PMID 36017572 (as summarized by the ACC).");
-  s.addNotes("ESC wording: 'is recommended' is Class I and 'should be considered' is Class IIa. [I read these from the ACC summary; check the class against the guideline table before presenting.] There is no US PVC guideline more recent than the 2017 AHA/ACC/HRS VA guideline.");
+  src(s, "Zeppenfeld K et al. Eur Heart J 2022;43:3997-4126, PMID 36017572 (Table 27).");
+  s.addNotes("Ten percent is the burden at which to suspect it, not proof; the risk climbs above about 20%, and the burden varies from day to day, so a single 24-hour Holter can miss it. There is no US PVC guideline more recent than the 2017 AHA/ACC/HRS VA guideline.");
 });
 
 // ---------------------------------------------------------------- After recovery
@@ -1182,7 +1185,7 @@ twoStep((step) => {
       { x: 1.4, y: 3.4, w: W - 2.8, size: 19 });
   }
   src(s, "Nerheim P, Birger-Botkin S, Piracha L, Olshansky B. Circulation 2004;110:247-52, PMID 15226218.");
-  s.addNotes("Nerheim's 24 patients all recovered within 6 months of rate or rhythm control. In the 5 whose tachycardia came back, the EF fell quickly and heart failure came within 6 months, although it had taken years the first time. Three of the 24 died suddenly. The heart remembers. Watanabe saw the same: recurrence of heart failure in 2 of 12 and one sudden death after recovery.");
+  s.addNotes("Nerheim's 24 patients all recovered within 6 months of rate or rhythm control. In the 5 whose tachycardia came back, the EF fell quickly and heart failure came within 6 months, although it had taken years the first time. Three of the 24 died suddenly. Watanabe saw the same: recurrence of heart failure in 2 of 12 and one sudden death after recovery.");
   return s;
 });
 twoStep((step) => {
@@ -1197,17 +1200,36 @@ twoStep((step) => {
   s.addNotes("Same as the pigs. The EF normalized but the volumes stayed bigger than in age, sex and EF-matched controls. This, the abnormal mitochondria and the rapid relapse are why 'recovered' TIC still needs follow-up.");
   return s;
 });
+ext(() => twoStep((step) => {
+  const s = slide("Can you stop GDMT after recovery?");
+  TL(s, "Recovered AF cardiomyopathy, in sinus rhythm, no scar on MRI. Relapse at 6 months:", 0.6, 1.25, W - 1.2, 0.45, { align: "center", size: 19 });
+  TL(s, "WITHDRAW-AF: EF fell below 50%", 0.6, 1.85, 5.9, 0.45, { align: "center", size: 15, color: GREY });
+  vbars(s, [
+    { label: "GDMT stopped", v: 10, text: "3 of 30", show: step === 2 },
+    { label: "GDMT continued", v: 0, text: "0 of 30", show: step === 2, color: SLATE },
+  ], { x: 0.6, y: 2.5, w: 5.9, h: 2.9, max: 30 });
+  TL(s, "DEFINITION-AF: EF, LVEDD, NT-proBNP or symptoms", 6.9, 1.85, 5.9, 0.45, { align: "center", size: 15, color: GREY });
+  vbars(s, [
+    { label: "GDMT stopped", v: 13, text: "3 of 23", show: step === 2 },
+    { label: "GDMT continued", v: 0, text: "0 of 24", show: step === 2, color: SLATE },
+  ], { x: 6.9, y: 2.5, w: 5.9, h: 2.9, max: 30 });
+  if (step === 1) q(s, "What do you think?", 6.0);
+  else q(s, "Most kept their EF, but these are small 6-month trials. Keep the GDMT", 6.0, { hl: true, size: 22 });
+  src(s, "WITHDRAW-AF: Eur Heart J 2026;47:250-62, PMID 40830055, 4 centers in Australia. DEFINITION-AF: JAMA Netw Open 2026;9:e2620145, PMID 42360743, pilot, one center in Beijing.");
+  s.addNotes("Two small randomized trials in recovered AF cardiomyopathy, almost all after ablation. Both took only well-recovered patients: EF back to normal, NT-proBNP under 250, in sinus rhythm; WITHDRAW-AF also required no LGE on MRI. WITHDRAW-AF (60 patients, crossover, powered on the 27% relapse in the AF patients of TRED-HF): the EF stayed at 50% or more at 6 months in 27 of 30 after withdrawal and 30 of 30 on therapy (P = .47). After both groups had stopped, 5 of 60 fell below 50%. None had clinical heart failure, only 1 of the 5 had AF back, 4 of the 5 developed new LGE, and the drop was not seen on the 4-week echo, only on MRI at 6 months. All 5 recovered on therapy. DEFINITION-AF (pilot, 47 patients): 3 of 23 met a composite after withdrawal, 2 on NT-proBNP and 1 on EF (46%), against 0 of 24 (P = .11); all 3 recovered on therapy; drug side effects 21% vs 0. A word on names: these trials say AF-mediated for what I called the pure form earlier; the 2023 guideline uses AF-mediated for the superimposed one. The 2022 HF guideline says to continue GDMT in heart failure with improved EF (Class 1). [Both trials read in full text, PMC12777703 and PMC13309871.]");
+  return s;
+}));
 {
   const s = slide("After the EF comes back");
   body(s, [
     "Look for the arrhythmia: patch monitor, loop recorder, a smartwatch",
     "Treat a recurrence early",
-    "Keep the GDMT unless cardiology decides to stop it",
-    "Repeat the echo if symptoms or the rhythm come back",
+    "Keep the GDMT (2022 HF guideline, Class 1)",
+    "Repeat the echo on a schedule, sooner if symptoms or the rhythm come back",
   ], { size: 22, gap: 14, x: 0.6, w: 7.6, y: 1.5, h: 4.8 });
   spot(s, "smartwatch.png", 8.4, 1.3, 4.5, 5.3, "Watercolor of a smartwatch on a wrist", "Gemini spot: smartwatch on a wrist (smartwatch.png)");
-  src(s, "Joglar JA et al. Circulation 2024;149:e1-e156, PMID 38033089 (surveillance after AF-induced CM, Class 2a).");
-  s.addNotes("The 2023 guideline gives long-term surveillance for recurrent AF a 2a. Watches, patches, Holters and loop recorders all count. Whether GDMT can be stopped in pure TIC is not known. TRED-HF showed relapse when therapy was withdrawn in recovered dilated cardiomyopathy, but those were not TIC patients. I leave that decision to cardiology.");
+  src(s, "Joglar JA et al. Circulation 2024;149:e1-e156, PMID 38033089 (surveillance after AF-induced CM, Class 2a). Heidenreich PA et al. 2022 AHA/ACC/HFSA HF guideline, Circulation 2022;145:e895-e1032, PMID 35363499 (HFimpEF, 1 B-R).");
+  s.addNotes("The 2023 guideline gives long-term surveillance for recurrent AF a 2a. Watches, patches, Holters and loop recorders all count. The 2022 HF guideline says to continue GDMT in heart failure with improved EF, even when the patient feels well (1 B-R). TRED-HF showed relapse when therapy was withdrawn in recovered dilated cardiomyopathy; the two small withdrawal trials in AF cardiomyopathy were reassuring but too small to change that. Their relapses had no symptoms and mostly no AF, so a symptom-triggered echo would miss them. If GDMT is ever stopped, follow the echo and NT-proBNP.");
 }
 sec("Pacing-induced cardiomyopathy");
 ext(() => twoStep((step) => {
@@ -1264,9 +1286,9 @@ twoStep((step) => {
     { label: "RV", v: 13.2, text: "13.2%", color: SLATE, show: step === 2 }],
     { x: 3.2, y: 3.1, w: 6.9, h: 2.2, max: 20 });
   if (step === 1) q(s, "What do you think?", 6.2, { size: 22 });
-  else q(s, "HR 0.37, mostly fewer HF events (3.4% vs 11.3%)", 6.2, { hl: true, size: 22 });
-  src(s, "Li X et al. (LEAP-Block) JAMA 2026, online Oct 28, PMID 42949742. Left bundle capture confirmed in 80%.");
-  s.addNotes("The first large randomized trial, published in JAMA last month. Patients with AV block and a normal EF who were going to be paced most of the time. The 24-month Kaplan-Meier rate of the composite was 5.0% with left bundle branch area pacing and 13.2% with RV pacing (HR 0.37). HF events were 3.4% vs 11.3%. Death, biventricular upgrade, complications and pacing-induced cardiomyopathy itself did not differ significantly. Implant success was similar (98% vs 99.6%).");
+  else { q(s, "HR 0.37, mostly fewer HF events (3.4% vs 11.3%)", 5.85, { hl: true, size: 22 }); TL(s, "Pacing-induced cardiomyopathy itself: no significant difference", 0.6, 6.45, W - 1.2, 0.4, { align: "center", size: 18, color: GREY }); }
+  src(s, "Li X et al. (LEAP-Block) JAMA 2026;336:2154-63, PMID 42949742. Left bundle capture confirmed in 80%.");
+  s.addNotes("The first large randomized trial, published in JAMA this fall. Patients with AV block and a normal EF who were going to be paced most of the time. The 24-month Kaplan-Meier rate of the composite was 5.0% with left bundle branch area pacing and 13.2% with RV pacing (HR 0.37). HF events were 3.4% vs 11.3%. Death, biventricular upgrade, complications and pacing-induced cardiomyopathy itself did not differ significantly. Implant success was similar (98% vs 99.6%).");
   return s;
 });
 ext(() => twoStep((step) => {

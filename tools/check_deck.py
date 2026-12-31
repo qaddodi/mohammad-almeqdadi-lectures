@@ -71,6 +71,29 @@ def text_box(x):
     return b[0], y, b[2], h
 
 
+def text_lines(x):
+    """One rectangle per paragraph, only as wide as its words. text_box() uses the full
+    width of the box, which puts short left-aligned lines on top of a table beside them."""
+    whole = text_box(x)
+    if not whole:
+        return []
+    out, y = [], whole[1]
+    for p in x.text_frame.paragraphs:
+        size = max([r.font.size.pt for r in p.runs if r.font.size] or [18])
+        text = "".join(r.text for r in p.runs)
+        want = max((len(line) for line in text.split("\v")), default=0) * size * 0.55 / 72 + 0.1
+        n = max(1, -(-len(text) * size * 0.5 / 72 // max(whole[2] - 0.1, 0.3)))
+        h = n * size * 1.2 / 72
+        w = min(want, whole[2])
+        pPr = p._p.find(f"{A}pPr")
+        algn = pPr.get("algn", "l") if pPr is not None else "l"
+        left = whole[0] + {"ctr": (whole[2] - w) / 2, "r": whole[2] - w}.get(algn, 0)
+        if text.strip():
+            out.append((left, y, w, h))
+        y += h
+    return out
+
+
 def overlap(a, b):
     w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
     h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
@@ -172,8 +195,7 @@ def check(path, pdf=None, minutes=None, pubmed=False):
         for t in (x for x in s.shapes if getattr(x, "has_table", False) and x.has_table):
             for x in s.shapes:
                 if x.has_text_frame and (title_shape(s) is None or x._element is not title_shape(s)._element) and number_of(s) != x.text_frame.text.strip():
-                    tb = text_box(x)
-                    if tb and overlap(tb, box(t))[1] > 0.12 and overlap(tb, box(t))[0] > 0.3:
+                    if box(t) and any(overlap(line, box(t))[1] > 0.12 and overlap(line, box(t))[0] > 0.3 for line in text_lines(x)):
                         add(fix, "words overlap a table", i, x.text_frame.text.strip()[:60])
         # words printed over other words, and boxes with nothing in them
         tx = [(x, text_box(x)) for x in s.shapes if x.has_text_frame and x.text_frame.text.strip()]

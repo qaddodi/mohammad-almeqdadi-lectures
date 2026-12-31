@@ -106,7 +106,7 @@ A figure has a job: say what the learner should find in it. "Add an image" isn't
 
 **Marks on a finding.** On an EEG or any figure, color or box the finding on the answer slide only. The question slide shows the same figure unmarked (Mohammad, 2026-11-29).
 
-**Patient images** carry no name, MRN, date of birth, accession number or date. Look at the picture at full size, not only the slide.
+**Patient images** carry no name, MRN, date of birth, accession number or date. Look at the picture at full size, not only the slide. `tools/picture_ids.py` finds most printed labels, including the parts PowerPoint cropped but kept in the file. If he says the patient is invented, that settles it.
 
 **Pictures are large.** A picture fills the space it has. It should never be a small thumbnail in a corner.
 - Trim the white margins off spot illustrations before placing them, so the object itself is big. Trim only blank paper, never part of the object: a hanging loop, an IV pole tip or a cord must stay whole.
