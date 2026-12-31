@@ -405,7 +405,7 @@ def seizure(seed=42):
     p = seizure_page(seed)
     plot_page(p, "eeg-seizure.png", hl=[(3.9, 8.0, [1, 2], "#C00000", "Starts, left temporal"),
                                         (8.1, 17.4, [0, 1, 2, 3, 4, 5, 6, 7], "#C00000", "Builds up, slows and spreads"),
-                                        (17.5, 19.95, [1, 2, 3], "#C00000", "Stops")])
+                                        (17.5, 19.95, [1, 2, 3], "#C00000", "Stops, then slow", 18.25)])
 
 
 def evolving_seizure(p, center, onset, end, f0, f1, amp, sigma0=0.22, sigma1=0.42):
@@ -418,19 +418,19 @@ def evolving_seizure(p, center, onset, end, f0, f1, amp, sigma0=0.22, sigma1=0.4
     on = (t >= onset) & (t < end)
     frac = tt / dur
     # frequency: steady fall with a small random walk, no perfect sweep
-    walk = np.cumsum(r.standard_normal(p.n)) / np.sqrt(FS) * 0.22
-    walk -= np.convolve(walk, np.ones(FS) / FS, mode="same") * 0.0
-    freq = np.where(on, f0 + (f1 - f0) * frac ** 0.85 + walk - walk[np.argmax(on)], 0)
+    wobble = 0.12 * band(r, p.n, 0.05, 0.4)                 # small slow wobble around the planned fall, never a drift
+    freq = np.where(on, f0 + (f1 - f0) * frac ** 0.85 + wobble, 0)
+    p.sz_freq = freq
     ph = 2 * np.pi * np.cumsum(freq) / FS
     k = np.floor(ph / (2 * np.pi)).astype(int)
     cyc_amp = r.uniform(0.6, 1.3, k.max() + 2)[k]
     cyc_w = r.uniform(0.8, 1.2, k.max() + 2)[k]
-    env = np.clip(frac / 0.35, 0, 1) ** 1.3 * np.where(frac > 0.92, np.clip((1 - frac) / 0.08, 0, 1), 1)
-    env = np.where(on, 0.12 + 0.88 * env, 0) * (0.8 + 0.2 * np.sin(2 * np.pi * t / r.uniform(2.5, 3.5) + r.uniform(0, 6)))
+    env = np.clip(frac / 0.25, 0, 1) ** 1.3 * np.where(frac > 0.92, np.clip((1 - frac) / 0.08, 0, 1), 1)
+    env = np.where(on, 0.4 + 0.6 * env, 0) * (0.8 + 0.2 * np.sin(2 * np.pi * t / r.uniform(2.5, 3.5) + r.uniform(0, 6)))
     sharp_mix = np.clip((frac - 0.25) / 0.5, 0, 1)            # rounded theta early, sharp-and-slow late
     phi = np.mod(ph, 2 * np.pi)
     rounded = np.sin(phi)
-    spike = np.exp(-((phi - 1.3) / (0.32 * cyc_w)) ** 2) * 1.6 - 0.55 * np.exp(-((phi - 3.6) / 1.1) ** 2)
+    spike = np.exp(-((phi - 1.3) / (0.32 * cyc_w)) ** 2) * 1.6 + 0.55 * np.exp(-((phi - 3.7) / 0.9) ** 2)  # spike, then its slow wave
     wave_core = (1 - sharp_mix) * rounded + sharp_mix * spike + 0.25 * np.sin(2 * phi + r.uniform(0, 6))
     cx, cy = center
     for i, n in enumerate(NAMES):
@@ -454,7 +454,7 @@ def seizure_page(seed=42, dur=20.0):
     """70F: left temporal seizure on a 20-second page: 4 s of background, about 13 s of seizure
     (6 Hz down to 3 Hz), then left temporal slowing."""
     p = Page(dur=dur, seed=seed).background(alpha=6, theta=6, delta=5, beta=3)
-    return evolving_seizure(p, (-0.92, 0.1), 4.0, 17.4, 6.2, 3.0, 85)
+    return evolving_seizure(p, (-0.92, 0.1), 4.0, 17.4, 6.2, 3.0, 60)
 
 
 def burst_suppression(seed=43):
@@ -502,7 +502,7 @@ def iic_strips():
                                 facecolor="#C00000", alpha=0.1, edgecolor="none", zorder=0))
     ax.add_patch(FancyBboxPatch((0.03, -250), 9.94, 500, boxstyle="round,pad=0,rounding_size=0.1", mutation_aspect=50,
                                 facecolor="none", edgecolor="#C00000", lw=1.5))
-    ax.text(9.9, 235, f"{nC} discharges in 10 s, speeding up", ha="right", va="top", fontsize=15, fontweight="bold", color="#C00000", zorder=5,
+    ax.text(9.9, -240, f"{nC} discharges in 10 s, speeding up", ha="right", va="bottom", fontsize=15, fontweight="bold", color="#C00000", zorder=5,
             path_effects=[pe.withStroke(linewidth=4, foreground="white")])
     fig.savefig(os.path.join(OUT, "iic-strips-hl.png"), facecolor="white"); plt.close(fig)
     print("wrote iic-strips.png")

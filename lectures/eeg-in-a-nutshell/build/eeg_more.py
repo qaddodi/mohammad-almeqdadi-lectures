@@ -245,7 +245,7 @@ def he_strips():
     g3 = 30 * band(r, n, 1, 3.5) + 12 * band(r, n, 4, 6)
     k = 0.25
     while k < 3.9:
-        g3 += -150 * triphasic(t - k); k += 1 / 1.8
+        g3 += 150 * triphasic(t - k); k += 1 / 1.8  # big positive phase down, as on his day 3 page
     g4 = 22 * band(r, n, 0.7, 2.2) + 3 * band(r, n, 4, 8)
     order = [g3, g1, g4, g2]
     fig, axs = plt.subplots(4, 1, figsize=(8, 5.6), dpi=200)
@@ -284,11 +284,11 @@ def covert_spectra():
 def f24_hour6(seed=44):
     """Diffuse slowing on propofol; a right temporal seizure on a 20-second page: about 13 s long,
     5.5 Hz down to 2.8 Hz, spreading to the right parasagittal chain, then right-sided slowing."""
-    p = Page(dur=20.0, seed=seed).background(theta=10, delta=12, beta=6)
-    evolving_seizure(p, (0.85, -0.2), 4.2, 17.2, 5.6, 2.8, 78)
+    p = Page(dur=20.0, seed=seed).background(theta=8, delta=10, beta=5)
+    evolving_seizure(p, (0.85, -0.2), 4.2, 17.2, 5.6, 2.8, 88)
     plot_page(p, "eeg-24f-hour6.png", hl=[(4.1, 8.2, [15, 16, 17], RED, "Starts"),
                                           (8.3, 17.2, [10, 11, 12, 13, 14, 15, 16, 17], RED, "Builds up, slows and spreads"),
-                                          (17.3, 19.95, [15, 16, 17], RED, "Stops")])
+                                          (17.3, 19.95, [15, 16, 17], RED, "Stops, then slow", 18.25)])
 
 
 # ------------------------------------------------------------------ PRES
@@ -319,9 +319,9 @@ def flame_raw():
     p = seizure_page()
     fig = plt.figure(figsize=(6, 5), dpi=200)
     ax = fig.add_axes([0.16, 0.08, 0.82, 0.9])
-    t, offs, sigs = traces(ax, p, [("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")], 2, 18, spacing=170, lw=0.9, fs=14)
+    t, offs, sigs = traces(ax, p, [("Fp1", "F7"), ("F7", "T7"), ("T7", "P7"), ("P7", "O1")], 2, 12, spacing=170, lw=0.9, fs=14)
     ax.set_ylim(offs[-1] - 1.4 * 170, offs[0] + 0.9 * 170)
-    scalebar(ax, 16, offs[-1] - 1.2 * 170, fs=12)
+    scalebar(ax, 10, offs[-1] - 1.2 * 170, fs=12)
     save(fig, "flame-raw.png"); plt.close(fig)
 
 

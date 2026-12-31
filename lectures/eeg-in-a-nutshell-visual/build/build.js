@@ -1018,7 +1018,7 @@ twoStep((step) => {
     { x: 0.6, y: 1.3, w: W - 1.2, size: 16 });
   pic(s, "criteria-ruler.png", 1.8, 4.05, W - 3.6, 2.85, "Frequency ruler from 0 to 4 Hz with lines at 1.0 and 2.5 Hz, and a strip with a 10-second bracket");
   src(s, "Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29. PMID 33475321.");
-  s.addNotes("Two numbers to remember: 2.5 per second and 10 seconds. Evolution means a change in frequency, location or morphology over time, not just waxing and waning. The ictal-interictal continuum is the gray zone: patterns that may be doing harm but don't meet seizure criteria. That's where the antiseizure drug trial comes in.");
+  s.addNotes("Two numbers to remember: 2.5 per second and 10 seconds. Evolution means a change in frequency, location or morphology over time, not just waxing and waning. The ictal-interictal continuum is the gray zone: patterns that may be doing harm but don't meet seizure criteria. Some of these patients get an antiseizure drug trial.");
 }
 twoStep((step) => {
   const s = slide("Which one is a seizure?");
@@ -1153,13 +1153,13 @@ twoStep((step) => {
   if (step === 1) q(s, "Score these two after their first hour", 5.55, { size: 22 });
   else {
     table(s, [["", "First hour", "Score", "Record"],
-      ["61M, cirrhosis", "GPDs, 1.5 to 2 Hz, no plus", "0", "1 hour"],
+      ["65M, slow to wake after cardiac surgery", "GRDA at 1.5 Hz, no plus", "0", "1 hour"],
       ["70F after a fall (if her first hour showed only LPDs)", "LPDs at 1 Hz", "1", "12 hours"]],
       { x: 0.6, y: 5.0, w: W - 1.2, size: 16 });
   }
   src(s, "Struck AF et al. JAMA Neurol 2017;74:1419-24, PMID 29052706. Struck AF et al. JAMA Neurol 2020;77:500-7 (1-hour screening).");
-  s.addNotes(step === 1 ? "The 61M on day 3, and the 70F from earlier if her first hour had shown only LPDs."
-    : "Built from a multicenter cEEG database. The 2020 study showed that one hour of screening EEG is enough to sort patients: score 0, the risk of a later seizure is low and an hour is enough; score 1, record 12 hours; 2 or more, at least 24 hours. His GPDs are under 2 Hz with no plus features, so they score 0. LPDs score 1. Not validated after cardiac arrest.");
+  s.addNotes(step === 1 ? "A 65-year-old slow to wake after cardiac surgery whose first hour shows GRDA at 1.5 Hz, and the 70F from earlier if her first hour had shown only LPDs."
+    : "Built from a multicenter cEEG database. The 2020 study showed that one hour of screening EEG is enough to sort patients: score 0, the risk of a later seizure is low and an hour is enough; score 1, record 12 hours; 2 or more, at least 24 hours. GRDA isn't on the list and is under 2 Hz with no plus features, so he scores 0. LPDs score 1. Not validated after cardiac arrest.");
   return s;
 });
 twoStep((step) => {
@@ -1266,18 +1266,6 @@ twoStep((step) => {
     : "The pattern is not specific for HE, or even for metabolic encephalopathy. Older series found more renal than hepatic causes, and plenty of patients with no metabolic problem at all. In our patient three of these overlap: HE, AKI and a drug that builds up in AKI.");
   return s;
 });
-paperQ("Cefepime", "payne-2017.png", "Payne LE et al. Cefepime-induced neurotoxicity: a systematic review. Crit Care 2017;21:276",
-  (s, R) => {
-    TL(s, "EEG findings, in those who had an EEG", R.x, R.y - 0.05, R.w, 0.4, { size: 16, color: GREY, align: "center" });
-    vbars(s, [{ label: "Triphasic waves", v: 40 }, { label: "Focal sharp waves", v: 39 }, { label: "NCSE", v: 25, red: true, color: RED }, { label: "Myoclonic status", v: 7 }],
-      { x: R.x, y: R.y + 0.85, w: R.w, h: 1.3, max: 50 });
-    TL(s, "Dose, all 135 patients", R.x, R.y + 3.2, R.w, 0.4, { size: 16, color: GREY, align: "center" });
-    vbars(s, [{ label: "Too high for the kidney", v: 48, color: SLATE }, { label: "Toxic at a correct dose", v: 26, red: true, color: RED }],
-      { x: R.x + 0.9, y: R.y + 4.05, w: R.w - 1.8, h: 0.85, max: 50 });
-  },
-  "Payne LE et al. Crit Care 2017;21:276. PMID 29137682.",
-  ["A systematic review of case reports and series, 1980 to 2016: 135 patients in 37 reports.",
-    "Of those who had an EEG: triphasic waves in 40%, focal sharp waves 39%, NCSE 25%, myoclonic status 7%. Almost half got a dose too high for their kidney function, but a quarter were toxic at an appropriate dose, which is the more useful number. Symptoms started a median of a few days after the first dose and got better in 89% once the drug was stopped or dialyzed. Cirrhosis makes it worse: creatinine overestimates the GFR, so the 'renal dose' is often still too high."]);
 twoStep((step) => {
   const s = slide("Day 3: your call");
   const r = pic(s, step === 1 ? "eeg-61m-day3.png" : "eeg-61m-day3-hl.png", 0.4, 1.3, 6.6, 3.9, step === 1 ? "His day 3 EEG" : "His day 3 EEG with the discharges marked");
@@ -1294,13 +1282,25 @@ twoStep((step) => {
     : "The single most useful step is stopping the drug. Keep the lactulose and rifaximin. Many neurologists would do a trial with a nonsedating drug (levetiracetam), or a small benzodiazepine dose while watching the EEG and the patient. In a patient with HE, lorazepam can make him sleepier and muddy the answer. Dialysis clears cefepime if he gets worse.");
   return s;
 });
+paperQ("Cefepime", "payne-2017.png", "Payne LE et al. Cefepime-induced neurotoxicity: a systematic review. Crit Care 2017;21:276",
+  (s, R) => {
+    TL(s, "EEG findings, in those who had an EEG", R.x, R.y - 0.05, R.w, 0.4, { size: 16, color: GREY, align: "center" });
+    vbars(s, [{ label: "Triphasic waves", v: 40 }, { label: "Focal sharp waves", v: 39 }, { label: "NCSE", v: 25, red: true, color: RED }, { label: "Myoclonic status", v: 7 }],
+      { x: R.x, y: R.y + 0.85, w: R.w, h: 1.3, max: 50 });
+    TL(s, "Dose, all 135 patients", R.x, R.y + 3.2, R.w, 0.4, { size: 16, color: GREY, align: "center" });
+    vbars(s, [{ label: "Too high for the kidney", v: 48, color: SLATE }, { label: "Toxic at a correct dose", v: 26, red: true, color: RED }],
+      { x: R.x + 0.9, y: R.y + 4.05, w: R.w - 1.8, h: 0.85, max: 50 });
+  },
+  "Payne LE et al. Crit Care 2017;21:276. PMID 29137682.",
+  ["A systematic review of case reports and series, 1980 to 2016: 135 patients in 37 reports.",
+    "Of those who had an EEG: triphasic waves in 40%, focal sharp waves 39%, NCSE 25%, myoclonic status 7%. Almost half got a dose too high for their kidney function, but a quarter were toxic at an appropriate dose, which is the more useful number. Symptoms started a median of a few days after the first dose and got better in 89% once the drug was stopped or dialyzed. Cirrhosis makes it worse: creatinine overestimates the GFR, so the 'renal dose' is often still too high."]);
 twoStep((step) => {
   const s = slide("The levetiracetam trial");
   pic(s, "eeg-61m-lev.png", 0.6, 1.15, W - 1.2, 4.9, "Two 8-channel pages: before, with periodic discharges, and 15 minutes after IV levetiracetam, with only slow background");
   if (step === 1) q(s, "An hour later he is no more awake. What do you call this?", 6.25, { size: 22 });
   else q(s, "Possible NCSE at most. Cefepime is still the likely cause", 6.25, { hl: true, size: 22 });
   src(s, DRAWN + " Leitinger M et al. Lancet Neurol 2016;15:1054-62. Leitinger M et al. Epilepsia 2023;64:2351-60. Hirsch LJ et al. J Clin Neurophysiol 2021;38:1-29.");
-  s.addNotes(step === 1 ? "Same 8 channels, before and after. A diagnostic trial: about two thirds to three quarters of a status loading dose, so roughly 40 mg/kg of levetiracetam, given on the EEG, with a set exam before and after and at least 15 minutes of watching."
+  s.addNotes(step === 1 ? "Same 8 channels, before and after. A diagnostic trial: about two thirds to three quarters of a status loading dose, for levetiracetam 40 mg/kg over 5 minutes, up to 60 mg/kg or 4,500 mg in all, given on the EEG, with a set exam before and after and at least 15 minutes of watching."
     : "The discharges went away, the patient didn't change, and what's left is slow background, not a normal one. By Salzburg that is possible NCSE, not NCSE. ACNS 2021 also wants the pattern to have filled at least 10 continuous minutes or 20% of an hour before the drug, which two 10-second samples can't show. Antiseizure drugs can make GPDs go away in toxic and metabolic encephalopathy without fixing the encephalopathy. So how do you know the discharges were making him worse? You don't; the exam, the background and the next days decide. Don't escalate to anesthetic coma to get rid of this pattern. Neurology kept levetiracetam for now; we had already stopped the cefepime.");
   return s;
 });
@@ -1406,7 +1406,7 @@ twoStep((step) => {
     { hl: step === 2, size: step === 1 ? 24 : 19 });
   src(s, "Ellis AJ, Wendon JA, Williams R. Hepatology 2000;32:536-41. Bhatia V, Batra Y, Acharya SK. J Hepatol 2004;41:89-96.");
   s.addNotes(step === 1 ? "Both trials randomized 42 patients with ALF to phenytoin or not. Ellis looked for seizures on a bedside EEG monitor, Bhatia at the bedside."
-    : "Ellis at King's: the bedside monitor confirmed seizures in 7 of 22 controls and 3 of 20 on phenytoin. Three more controls were suspected but the scalp contact was too poor to confirm, so the abstract and Table 2 say 10 of 22; if someone quotes 10, that's why, and less cerebral edema at autopsy, but no survival difference. Bhatia at AIIMS: 5 of 22 controls and 5 of 20 on phenytoin had clinical seizures, no difference in edema or survival, about 70% mortality in both. Different endpoints, both small. In grade 3 to 4 HE, and especially once she is sedated and paralyzed or has myoclonus or an unexplained change, continuous EEG is reasonable; treat seizures you find; don't give prophylactic phenytoin. Nobody has shown that monitoring everyone improves outcomes.");
+    : "Ellis at King's: the bedside monitor confirmed seizures in 7 of 22 controls and 3 of 20 on phenytoin. Three more controls were suspected but the scalp contact was too poor to confirm, so the abstract and Table 2 say 10 of 22. If someone quotes 10, that's why. There was less cerebral edema at autopsy (2 of 9 against 7 of 10) but no survival difference. Bhatia at AIIMS: 5 of 22 controls and 5 of 20 on phenytoin had clinical seizures, no difference in edema or survival, about 70% mortality in both. Different endpoints, both small. In grade 3 to 4 HE, and especially once she is sedated and paralyzed or has myoclonus or an unexplained change, continuous EEG is reasonable; treat seizures you find; don't give prophylactic phenytoin. Nobody has shown that monitoring everyone improves outcomes.");
   return s;
 });
 twoStep((step) => {
@@ -1446,7 +1446,7 @@ threeStep((step) => {
   } else {
     pic(s, "spectrogram-hl.png", 0.6, 1.2, 7.4, 3.0, "The spectrogram with the seizures marked, smaller");
     const r = pic(s, "flame-raw.png", 8.3, 1.2, 4.7, 4.0, "Ten seconds of raw EEG from the left temporal chain during one seizure");
-    CAP(s, "One flame on the raw EEG", r.x - 0.2, r.y + r.h + 0.05, r.w + 0.4);
+    CAP(s, "The start of one flame on the raw EEG", r.x - 0.2, r.y + r.h + 0.05, r.w + 0.4);
     q(s, "The raw EEG still has to be read", 6.2, { size: 22 });
   }
   src(s, "Illustrative spectrogram and page drawn for this talk (simulated).");
@@ -1594,7 +1594,7 @@ sec("Close");
     ["Confused, seizure unlikely", "Routine", "20 to 30 minutes"],
     ["Coma or fluctuating exam in the ICU", "Continuous", "1 hour, then by 2HELPS2B: 12 to 24 hours or more"],
     ["Is she seizing now? No tech in-house", "Rapid (headband)", "Until a full EEG is on"],
-    ["Grade 3 to 4 HE in ALF", "Continuous", "While she is sedated or paralyzed"]],
+    ["Grade 3 to 4 HE in ALF", "Consider continuous", "While she is sedated or paralyzed"]],
     { x: 0.4, y: 3.1, w: 8.1, size: 14, minRowH: 0.42 });
   [["eeg-61m-day3v5.png", "61M: day 3 and day 5"], ["eeg-24f-hour6-hl.png", "24F: hour 6"]].forEach(([f, c], i) => {
     const r = pic(s, f, 8.75, 1.25 + i * 2.85, 4.35, 2.35, c);
