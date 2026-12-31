@@ -395,9 +395,8 @@ sec("Opening");
 // ---------------------------------------------------------------- Patient A
 sec("Patient A");
 {
-  const s = slide("Bed 4 and bed 7", { master: "CONTENT" });
+  const s = slide("28F and 56M", { master: "CONTENT" });
   table(s, [
-    ["Bed 4", "Bed 7"],
     ["28-year-old woman", "56-year-old man"],
     ["No known liver disease", "Alcohol-related cirrhosis with ascites"],
     ["Nausea and vomiting for 4 days", "Fever, confusion, low blood pressure"],
@@ -405,10 +404,10 @@ sec("Patient A");
   pic(s, "two-beds.jpg", 7.75, 1.3, 5.2, 4.3, "Watercolor of two empty ICU beds side by side");
   body(s, [{ t: "Is it the same disease?", nb: true, i: true, align: "center" }],
     { y: 5.95, h: 0.6, size: 22 });
-  s.addNotes("Introduce both up front so the contrast is there from the start. We'll start with bed 4 and come back to bed 7.");
+  s.addNotes("Introduce both up front so the contrast is there from the start. We'll start with her and come back to him.");
 }
 
-bgDivider("Bed 4", "28F, 4 days of nausea", "divider-bed4.jpg", "Watercolor of an empty ICU bed with an IV pole and monitor").addNotes("First patient.");
+bgDivider("28F, 4 days of nausea", null, "divider-bed4.jpg", "Watercolor of an empty ICU bed with an IV pole and monitor").addNotes("First patient.");
 const A_TITLE = "28F, 4 days of nausea";
 const A_LABS = [
   ["Test", "Result"],
@@ -602,7 +601,7 @@ if (!SHORT) {
     { name: "US treatment line (150 at 4 h)", labels: hrs, values: [150, 75, 37.5, 18.75, 9.38, 4.69] },
     { name: "Her level, 12 μg/mL", labels: hrs, values: [12, 12, 12, 12, 12, 12] },
   ], {
-    x: 0.6, y: 1.3, w: 7.4, h: 5.4, chartColors: ["7F7F7F", "000000", RED], lineDash: ["dash", "solid", "sysDot"],
+    x: 0.6, y: 1.3, w: 7.4, h: 5.4, chartColors: ["7F7F7F", "000000", RED], lineDash: "solid", // each line gets its own style in dashSeries()
     lineSize: 2.5, lineDataSymbol: "none", valAxisLogScaleBase: 10, valAxisMinVal: 1, valAxisMaxVal: 1000,
     showValAxisTitle: true, valAxisTitle: "Acetaminophen (μg/mL), log scale", valAxisTitleFontSize: 13, valAxisTitleFontFace: "Calibri",
     showCatAxisTitle: true, catAxisTitle: "Hours after a single ingestion", catAxisTitleFontSize: 13, catAxisTitleFontFace: "Calibri",
@@ -1148,7 +1147,7 @@ if (!SHORT) {
 } else plex(2);
 
 {
-  const s = slide("Bed 4 on day 3");
+  const s = slide("28F on day 3");
   table(s, [
     ["Problem", "What she's on", "What we watch"],
     ["Acetaminophen ALF, pH 7.26", "NAC; listed 1A on day 2", "Time to an offer"],
@@ -1169,17 +1168,16 @@ if (!SHORT) {
 
 // ---------------------------------------------------------------- Patient B
 sec("Patient B");
-bgDivider("Bed 7", "56M, cirrhosis and fever", "divider-bed7.jpg", "Watercolor of a shrunken nodular cirrhotic liver").addNotes("Second patient, in the unit at the same time.");
+bgDivider("56M, cirrhosis and fever", null, "divider-bed7.jpg", "Watercolor of a shrunken nodular cirrhotic liver").addNotes("Second patient, in the unit at the same time.");
 if (!SHORT) {
-  const s = slide("Back to day 1: bed 7");
+  const s = slide("Back to day 1: 56M with fever");
   table(s, [
-    [{ t: "Bed 4", grey: true }, { t: "Bed 7", hl: true }],
-    [{ t: "28-year-old woman", grey: true }, "56-year-old man"],
+    [{ t: "28-year-old woman", grey: true }, { t: "56-year-old man", hl: true }],
     [{ t: "Acetaminophen ALF", grey: true }, "Alcohol-related cirrhosis with ascites"],
     [{ t: "Intubated, on CRRT", grey: true }, "Fever, confusion, low blood pressure"],
   ], { x: 2.2, y: 2.0, w: 8.9, size: 20, noLabel: true });
   q(s, "Is this liver failure too?", 5.2, { size: 26 });
-  s.addNotes("While bed 4 is going on, the nurse from bed 7 calls: his pressure is 82/46. Same day, same unit, a sick liver again. Let them guess before the next slide whether this is the same disease.");
+  s.addNotes("While we're working on her, another nurse calls about a 56-year-old man: his pressure is 82/46. Same day, same unit, a sick liver again. Let them guess before the next slide whether this is the same disease.");
 }
 const B_TITLE = "56M, cirrhosis and fever";
 const B_LABS = [
@@ -1206,8 +1204,8 @@ function caseB(step) {
   if (step === 2) q(s, "Find the source: cultures, antibiotics", 5.95, { hl: true, size: 22 });
   return s;
 }
-caseB(1).addNotes("Made-up patient. Same day, bed 7. After 2 L of fluid he is on norepinephrine 0.15 mcg/kg/min.");
-cont(); caseB(2).addNotes("Same as bed 4: treat first, label later. We'll count organs once the antibiotics are in.");
+caseB(1).addNotes("Made-up patient. Same day. After 2 L of fluid he is on norepinephrine 0.15 mcg/kg/min.");
+cont(); caseB(2).addNotes("Same as with her: treat first, label later. We'll count organs once the antibiotics are in.");
 function tap(step) {
   const s = slide("What tipped him over?");
   if (step === 1) {
@@ -1355,7 +1353,7 @@ function hrs(step) {
   }
   const a = (v) => (step === 2 ? { hidden: v } : v);
   table(s, [
-    ["HRS-AKI (ADQI-ICA 2024)", "Bed 7, day 1", ""],
+    ["HRS-AKI (ADQI-ICA 2024)", "56M, day 1", ""],
     ["Cirrhosis with ascites", a("Yes"), { t: a("✅"), align: "center" }],
     ["AKI by creatinine or urine output", a("Cr 0.9 → 3.0, urine 10 mL/h"), { t: a("✅"), align: "center" }],
     ["No response to 24 h of volume, if needed", a("2 L on arrival; too early"), { t: a("❌"), align: "center" }],
@@ -1623,10 +1621,10 @@ sec("Closing");
         fontFace: "Georgia", fontSize: 14, align: "center", valign: "top", color: "000000", isTextBox: true, margin: 0 });
     });
   };
-  tl(2.3, "Bed 4", [[0.0, "Day 0", "Admitted, NAC"], [0.22, "Day 1", "Intubated, CRRT"], [0.44, "Day 2", "Listed 1A"], [0.66, "Day 4", "Transplanted"], [1.0, "Day 19", "Home"]]);
-  tl(4.85, "Bed 7", [[0.0, "Day 1", "SBP, ACLF 2"], [0.2, "Day 2", "ACLF 3"], [0.42, "Day 5", "Off pressors, ACLF 1"], [0.66, "Day 12", "Off CRRT"], [1.0, "Day 21", "Home, transplant clinic"]]);
+  tl(2.3, "28F", [[0.0, "Day 0", "Admitted, NAC"], [0.22, "Day 1", "Intubated, CRRT"], [0.44, "Day 2", "Listed 1A"], [0.66, "Day 4", "Transplanted"], [1.0, "Day 19", "Home"]]);
+  tl(4.85, "56M", [[0.0, "Day 1", "SBP, ACLF 2"], [0.2, "Day 2", "ACLF 3"], [0.42, "Day 5", "Off pressors, ACLF 1"], [0.66, "Day 12", "Off CRRT"], [1.0, "Day 21", "Home, transplant clinic"]]);
   src(s, "Made-up outcomes for teaching");
-  s.addNotes("Both made it, which is not the usual story. Bed 7 could just as easily have stayed ACLF 3 on day 5, and then the conversation is the one on the transplant slide.");
+  s.addNotes("Both made it, which is not the usual story. The 56M could just as easily have stayed ACLF 3 on day 5, and then the conversation is the one on the transplant slide.");
 }
 {
   const s = slide("Back to our patients");
@@ -1636,7 +1634,7 @@ sec("Closing");
     "Why did a falling ALT worry us more?",
     "When is CRRT right before the creatinine rises?",
     "Why doesn't cirrhosis lactulose data apply to ALF?",
-    "Why not albumin and terlipressin for bed 7?",
+    "Why not albumin and terlipressin for the 56M?",
     "What would make you change yesterday's plan?",
   ], { size: 21, gap: 22, x: 4.8, w: 8.3, y: 1.9, h: 5.0 });
   s.addNotes("Ask the room. Don't put the answers up.");
@@ -1727,9 +1725,27 @@ if (SHORT) callingTH("Appendix: calling transplant hepatology");
   ], { size: 15, gap: 4, y: 1.35, h: 5.5 });
 }
 
+// pptxgenjs has one line style per chart. The nomogram needs three: dashed, solid, dotted.
+async function dashSeries() {
+  if (SHORT) return; // the short version has no nomogram
+  const JSZip = require("jszip");
+  const zip = await JSZip.loadAsync(fs.readFileSync(OUT));
+  for (const name of Object.keys(zip.files).filter((n) => /^ppt\/charts\/chart\d+\.xml$/.test(n))) {
+    const xml = await zip.file(name).async("string");
+    if (!xml.includes("US treatment line")) continue;
+    const styles = ["dash", "solid", "sysDot"]; let i = 0;
+    zip.file(name, xml.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) => {
+      const d = styles[i++];
+      return ser.replace(/prstDash val="solid"/, `prstDash val="${d}"`);
+    }));
+  }
+  fs.writeFileSync(OUT, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
+}
+
 (async () => {
   addSlideNumbers();
   await pres.writeFile({ fileName: OUT });
+  await dashSeries();
   await applyTheme(OUT, THEME);
   console.log("wrote", OUT);
 })();

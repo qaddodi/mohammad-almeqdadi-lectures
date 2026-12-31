@@ -4,7 +4,15 @@
 
 What Mohammad Almeqdadi's lectures look like and sound like. Use it for every new deck and every edit to an old one.
 
-How to actually build or change a deck is in [AUTHOR_GUIDE.md](AUTHOR_GUIDE.md). Pictures made with Gemini follow [IMAGE_GENERATION_SPEC.md](IMAGE_GENERATION_SPEC.md). Every build ends with the checklist in [HUMANIZER.md](HUMANIZER.md), which covers the sound-human rules below in full.
+**This is the only rulebook.** Every rule he sets goes here, with the date, and nowhere else. If another file or an old plan says something different, this file wins, and the other file gets fixed. The other files say how to do the work:
+
+- [AUTHOR_GUIDE.md](AUTHOR_GUIDE.md): the steps to build or change a deck
+- [HUMANIZER.md](HUMANIZER.md): the read-through for wording and look
+- [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md): what the independent reviewer checks
+- [IMAGE_GENERATION_SPEC.md](IMAGE_GENERATION_SPEC.md): how to write Gemini prompts
+- [tools/check_deck.py](tools/check_deck.py): the automatic check for the rules a script can see
+
+**When he sets a new rule:** add it here, add it to `check_deck.py` if a script can catch it, then search every deck in `lectures/` for the same problem and tell him what you found. Fix the decks we built; for his older hand-made decks, list the slides and ask first.
 
 This file comes from two places: a read-through of the 18 decks in `lectures/` (source index at the end), and the rules Mohammad set while we built the ALF/ACLF ICU lecture in October 2026. Where the two disagree, his rules win.
 
@@ -38,12 +46,17 @@ This file comes from two places: a read-through of the 18 decks in `lectures/` (
 | You dialyze the ammonia, not the creatinine | In ALF, start CRRT for the ammonia |
 | Kidney response is not the same endpoint as living | 90-day mortality was not different |
 | Not one after the other | All three start in the first hour |
+| Two patients, same ICU | 28F, 4 days of nausea |
 
 **Never:**
 
 - Aphorisms, slogans or punchlines ("running out of liver", "look again tomorrow").
-- AI words: delve, crucial, pivotal, robust, leverage, landscape, navigate, seamless, underscore.
-- Em-dash chains, emoji, a bolded lead-in on every bullet, rows of perfectly parallel bullets.
+- Cliché section titles built like a magazine headline ("Two patients, same ICU"). Name the section for the patient or the subject.
+- AI words: delve, crucial, pivotal, robust, leverage, landscape, tapestry, navigate, realm, multifaceted, seamless, underscore, showcase.
+- Stock openers and closers: "Let's dive in", "In conclusion", "Key takeaways", a closing slide that repeats the deck.
+- "Not X, it's Y" and "not only X but also Y". Lists of three written by reflex.
+- Question headings that answer themselves.
+- Em-dash chains (use a period or a comma), emoji, a bolded lead-in on every bullet, rows of perfectly parallel bullets.
 - Hedge stacks ("may potentially help") or committee wording copied from guidelines.
 - Time of day. These are noon conferences, so no "tonight", "night shift", "midnight" or "this afternoon". Case timelines use Hour 0, Hour 12, Day 2.
 - An audience line on the cover or anywhere else ("For pulmonary and critical care fellows").
@@ -73,7 +86,7 @@ Copy the old decks, not a template.
 | Sources | Small grey italic line at the bottom left, with PMID |
 | Slide numbers | "X/Y", bottom right, small and grey. None on the cover |
 
-**Never:** gradients, glowing accents, icon grids, rounded cards in rows, accent stripes, numbered-circle agendas, drop shadows, decorative stock pictures. Layouts change with the content: a lab table, a single question on an empty slide, a CT, a two-column comparison.
+**Never:** gradients, glowing accents, icon grids, rounded cards in rows, accent stripes, numbered-circle agendas, drop shadows, decorative stock pictures, blobs, many fonts, color used as decoration, or the same title-plus-cards layout on every slide. Layouts change with the content: a lab table, a single question on an empty slide, a CT, a two-column comparison.
 
 ## Figures on every slide
 
@@ -85,14 +98,34 @@ Where to get figures, in this order:
 2. **The paper itself.** Screenshot the title block and the key figure or conclusion from the PDF. No border, outline or frame around paper screenshots, ever: place the crop as it is (Mohammad, 2026-11-22, after the TIC deck had gray outlines on its journal crops).
 3. **His own clinical images** (CT, CXR, ultrasound, a DayQuil box) when he can supply them.
 4. **Redrawn data.** Native charts built from the numbers in the paper, checked against the source.
-5. **Gemini watercolors** for the cover, section pages, pause slides and spot objects (an ICU bed, a CRRT machine, a phone). See [IMAGE_GENERATION_SPEC.md](IMAGE_GENERATION_SPEC.md). Every Gemini copy-paste block ends with "Make sure to generate all of the images above, one image per prompt."
+5. **Gemini watercolors** for the cover, section pages, pause slides and spot objects (an ICU bed, a CRRT machine, a phone). See [IMAGE_GENERATION_SPEC.md](IMAGE_GENERATION_SPEC.md). The rules for them are under Gemini pictures below.
 
 A figure has a job: say what the learner should find in it. "Add an image" isn't a plan; "show the same lab table again with the discriminating value in red" is.
+
+**Drawn illustrations are detailed and shaded**, not bare line diagrams (Mohammad, 2026-11-29).
+
+**Marks on a finding.** On an EEG or any figure, color or box the finding on the answer slide only. The question slide shows the same figure unmarked (Mohammad, 2026-11-29).
+
+**Patient images** carry no name, MRN, date of birth, accession number or date. Look at the picture at full size, not only the slide.
 
 **Pictures are large.** A picture fills the space it has. It should never be a small thumbnail in a corner.
 - Trim the white margins off spot illustrations before placing them, so the object itself is big. Trim only blank paper, never part of the object: a hanging loop, an IV pole tip or a cord must stay whole.
 - On a question slide, put the question under the title and let the picture take the rest of the slide down to the source line.
-- Beside bullets, give the picture its own column, about 40% of the width or more. Narrow the text rather than shrink the picture.
+- Beside bullets, give the picture its own column, about 40% of the width or more, and about 5 to 5.5 in tall. Narrow the text rather than shrink the picture.
+
+## Gemini pictures
+
+- **Ask before spending.** Before generating anything with his API key, tell him how many images and the estimated cost, and wait for his yes (Mohammad, 2026-11-29). This includes redos.
+- **Keep the first image Gemini returns** (Mohammad, 2026-10-28). If one is unusable (wrong anatomy, stray text, wrong shape), don't regenerate it. Tell him which one and why, with the cost of a redo, and let him decide.
+- **No words in the picture** unless he asks for them. Labels, doses and arrows are built in PowerPoint. When he does ask, check every character, unit and arrow at full size.
+- **He can generate them himself.** Give him one copy-paste block that starts "Generate the following images:" and ends "Make sure to generate all of the images above, one image per prompt." (Mohammad, 2026-10-28; without the last line Gemini stops early).
+- The API key is never written in a file, a commit or a message.
+
+## Length
+
+Count 1.5 minutes for each question-and-answer set and 1 minute for every other numbered slide. Twenty question sets and twenty other slides is about 50 minutes. The target is the minutes he will actually speak, not the length of the session, and the appendix doesn't count. `check_deck.py --minutes N` does the sum.
+
+Mark the slides to skip if time runs short in the plan, in order.
 
 ## Tables
 
@@ -129,6 +162,13 @@ Nothing before a reveal may give the answer away. This was the most common mista
 - **Chart axis and bar labels.** A label that carries the result ("EF improved (16 of 28)") gives the answer away even with the bars hidden. On the question step, labels name the groups only; counts and values appear on the answer step (TIC deck, 2026-11-22: "NEVER EVER GIVE ANSWERS AWAY").
 - **Placeholder text.** A dashed box that says "atrial flutter with 2:1" on the "What's the rhythm?" slide is a spoiler too. Describe the image without the diagnosis.
 - **Pictures on multiple-choice slides.** A picture that matches one option (an IV pump next to "Diltiazem drip") is a hint. Pick a picture neutral to all options.
+
+## Numbers and sources
+
+- Every number has a source on the slide, with the PMID confirmed against PubMed.
+- Every number is labeled in the plan by what was actually read: **full paper**, **abstract only**, or **not checked**. A search result or another paper's summary counts as not checked.
+- He gets the list of everything short of "full paper" when the deck is handed over, with the slide numbers.
+- Never invent a citation, threshold or recommendation.
 
 ## Tufts program numbers
 
@@ -222,4 +262,4 @@ The 18 decks were read for slide text, tables, notes and selected images (1,231 
 | HYPO-NA | [Hyponatremia in Liver Transplant.pptx](https://github.com/qaddodi/mohammad-almeqdadi-lectures/blob/f1fd8790289975b1be329d20dd656dc993ce2475/lectures/liver-transplant/Hyponatremia%20in%20Liver%20Transplant.pptx) | 62 |
 | INFECTIONS | [Post LIver Transplant Infectious Complications - Lahey.pptx](https://github.com/qaddodi/mohammad-almeqdadi-lectures/blob/f1fd8790289975b1be329d20dd656dc993ce2475/lectures/liver-transplant/Post%20LIver%20Transplant%20Infectious%20Complications%20-%20Lahey.pptx) | 60 |
 
-Newest example built to this guide: [ALF and ACLF in the ICU](lectures/acute-liver-failure-aclf-in-icu/).
+For how a finished deck looks, see [ALF and ACLF in the ICU](lectures/acute-liver-failure-aclf-in-icu/) and [chronic hepatitis B](lectures/chronic-hepatitis-b/).
