@@ -14,6 +14,7 @@ from pptx import Presentation
 from pptx.enum.shapes import PP_PLACEHOLDER
 
 IN = 914400
+PACE = 0.9  # minutes per numbered slide, from how long his talks really ran; update it after debriefs
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -266,9 +267,9 @@ def check(path, pdf=None, minutes=None, pubmed=False):
 
     pairs = sum(1 for n, ps in sets if n and not n.startswith("A") and len(ps) > 1)
     plain = sum(1 for n, ps in sets if n and not n.startswith("A") and len(ps) == 1)
-    est = 1.5 * pairs + plain
+    est = PACE * (pairs + plain)
     info = [f"{len(rows)} pages, {pairs + plain} numbered slides: {pairs} question-and-answer sets and {plain} single slides.",
-            f"Estimated time: about {est:.0f} minutes (1.5 per question set, 1 per single slide), before questions at the end."]
+            f"Estimated time: about {est:.0f} minutes ({PACE} per numbered slide, his pace in past talks), before questions at the end."]
     if minutes:
         if est > 1.1 * minutes:
             add(fix, "too long for the slot", 0, f"about {est:.0f} minutes for {minutes}")

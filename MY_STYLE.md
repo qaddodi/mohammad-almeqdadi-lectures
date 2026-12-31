@@ -123,7 +123,7 @@ A figure has a job: say what the learner should find in it. "Add an image" isn't
 
 ## Length
 
-Count 1.5 minutes for each question-and-answer set and 1 minute for every other numbered slide. Twenty question sets and twenty other slides is about 50 minutes. The target is the minutes he will actually speak, not the length of the session, and the appendix doesn't count. `check_deck.py --minutes N` does the sum.
+Count 0.9 minutes for each numbered slide, or about 11 slides for every 10 minutes. A question and its answer share a number, so they count once. This is his real pace, from talks he has given (Mohammad, 2026-12-30). Correct it when a debrief says otherwise. The target is the minutes he will actually speak, not the length of the session, and the appendix doesn't count. `check_deck.py --minutes N` does the sum.
 
 Mark the slides to skip if time runs short in the plan, in order.
 
