@@ -2,14 +2,14 @@
 
 > Credit: by Mohammad Almeqdadi, licensed CC BY 4.0. If you reuse or adapt this, see [NOTICE.md](NOTICE.md) for how to credit it.
 
-How to specify, prompt, and check the pictures used behind lecture slides. Follow this for every new lecture. Slide wording and layout rules are in [MY_STYLE.md](MY_STYLE.md), and the build steps are in [AUTHOR_GUIDE.md](AUTHOR_GUIDE.md).
+How to specify, prompt, and check the pictures used behind lecture slides. Follow this for every new lecture. The rules on cost, keeping the first image, and words inside pictures are in [MY_STYLE.md](MY_STYLE.md) under "Gemini pictures". The build steps are in [AUTHOR_GUIDE.md](AUTHOR_GUIDE.md).
 
 Worked example: [lectures/acute-liver-failure-aclf-in-icu/acute-liver-failure-aclf-in-icu-background-image-prompts.md](lectures/acute-liver-failure-aclf-in-icu/acute-liver-failure-aclf-in-icu-background-image-prompts.md).
 
 ## Rules that apply to every image
 
 - Write the prompts only after the slide layout is final and you know which side the text sits on.
-- Default to text-free images. Words, doses, thresholds, labels, nodes, and arrows are built in PowerPoint (or HTML/SVG), never generated.
+- Text-free, unless Mohammad asks for words in the picture. Words, doses, thresholds, labels, nodes, and arrows are built in PowerPoint (or HTML/SVG).
 - One clear focal subject.
 - Leave a quiet zone of 40 to 60 percent of the frame on the side opposite the focal subject, where the slide text goes.
 - Full-bleed, edge to edge. No border, frame, inset panel, vignette edge, torn paper, or visible paper edge. No hard vertical seam.
@@ -76,11 +76,11 @@ Every final prompt is self-contained. It contains the full scene description, th
 
 ### Content-bearing infographics
 
-Avoid them. If one is needed:
+Only when Mohammad asks for one. Then:
 
 1. Generate a text-free illustrated backdrop.
 2. Build the labels, arrows, and connections in PowerPoint or SVG.
-3. Only if text has to come from the image model, give the exact text in the prompt and check every character, unit, arrow, and number afterward.
+3. If he wants the text inside the image, give the exact text in the prompt and check every character, unit, arrow, and number afterward.
 4. Mark the asset for manual clinical and visual review.
 
 ## Gemini lessons
@@ -91,7 +91,7 @@ Gemini often returns a square image with the subject centered on a white backgro
 - State "full-bleed, the paper texture and wash extend to all four edges, no white margin, no border."
 - Name the quiet-zone side in plain words: "Place the subject in the left 40 percent of the frame. The right 60 percent is empty paper with only faint wash."
 - Repeat the 16:9 and full-bleed lines in the negative prompt ("no square crop, no white background, no centered composition, no margins").
-- If the first result is square or centered, do not accept it. Regenerate with the composition lines moved to the top of the prompt. Cropping a square image to 16:9 usually cuts the subject or the quiet zone.
+- If the first result is square or centered, see whether it works as a spot image or cropped. If it doesn't, put it on the redo list for him (see below). For the redo, move the composition lines to the top of the prompt.
 - Gemini adds stray text, signatures, and fake monitor digits unless told not to. Keep the "no text" line and check the result.
 
 ## Copy-paste batch format
@@ -104,7 +104,7 @@ Generate the following images:
 1. cover-alf-aclf-icu.png
 [full prompt]
 
-2. divider-bed4.png
+2. divider-28f.png
 [full prompt]
 
 Make sure to generate all of the images above, one image per prompt.
@@ -125,4 +125,4 @@ Open each image at full size and check:
 - Quiet zone: it is on the correct side, and the longest text state of the slide (including the last reveal) still fits over it
 - Crop safety if the slide software crops or scales the picture
 
-Regenerate or edit any image that fails. Then save the final file at full resolution; compress for size only if the linework and paper texture still look the same.
+Don't regenerate an image that fails. Tell Mohammad which one, what is wrong and what a redo costs, and use a figure or a plain white section page until he decides. Then save the final file at full resolution; compress for size only if the linework and paper texture still look the same.
