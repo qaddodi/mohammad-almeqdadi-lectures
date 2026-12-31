@@ -44,12 +44,14 @@ While you wait, read his decks and collect papers. Don't build slides until the 
 
 The minutes set the size of the talk (see "Length" in MY_STYLE.md):
 
-| Speaking time | Question sets | Other slides |
-|---:|---:|---:|
-| 20 min | 8 | 8 |
-| 30 min | 12 | 12 |
-| 45 min | 18 | 18 |
-| 50 min | 20 | 20 |
+| Speaking time | Numbered slides |
+|---:|---:|
+| 20 min | 22 |
+| 30 min | 33 |
+| 45 min | 50 |
+| 50 min | 55 |
+
+A question and its answer are one numbered slide.
 
 After this, keep going to a finished draft without asking again, unless a choice changes what the talk is about. Never put the audience on a slide.
 
@@ -233,7 +235,7 @@ The next day, ask him three things and save the answers in project memory, in th
 2. Which slides did you skip or wish you hadn't shown?
 3. What did they ask, and which question got no answers from the room?
 
-Keep the answers out of the public repo. Use them before the talk is given again, and use the real running time to correct the estimate in step 1.
+Keep the answers out of the public repo. Use them before the talk is given again, and use the real running time to correct the pace in MY_STYLE.md, the table in step 1 and `PACE` in `tools/check_deck.py`.
 
 ## Part 2: changing an existing lecture
 
