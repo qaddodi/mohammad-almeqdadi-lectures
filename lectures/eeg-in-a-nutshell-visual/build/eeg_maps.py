@@ -73,8 +73,8 @@ def maps():
         ("map-muscle.png", only(vals(bandpow(V("art-muscle.png"), 30, 90, 0.5, 2.5)), ["F7", "T7", "F8", "T8"]), "artifact", "top", ["F7", "T7", "F8", "T8"]),
         ("map-focal-delta.png", vals(bandpow(V("eeg-focal-slowing.png"), 0.8, 2.8)), "abnormal", "left", ["F7", "T7"]),
         ("map-spike-f7.png", vals(at(V("eeg-spike-left-temporal.png"), [1.7, 5.25, 8.4], -1)), "abnormal", "left", ["F7"]),
-        ("map-seizure-left.png", vals(bandpow(V("eeg-seizure.png"), 2.5, 7.5, 4, 9.5)), "abnormal", "left", ["T7"]),
-        ("map-seizure-right.png", vals(bandpow(V("eeg-24f-hour6.png"), 2.5, 7.5, 5, 9.9)), "abnormal", "right", ["T8"]),
+        ("map-seizure-left.png", vals(bandpow(V("eeg-seizure.png"), 3, 7, 10, 16)), "abnormal", "left", ["F7", "T7", "P7"]),
+        ("map-seizure-right.png", vals(bandpow(V("eeg-24f-hour6.png"), 3, 7, 10, 16)), "abnormal", "right", ["F8", "T8", "P8"]),
         ("map-gpd-frontal.png", vals(at(V("eeg-61m-day3.png"), [t + 0.03 for t in ts], +1, 0.012)), "abnormal", "top", ["Fp1", "Fp2", "Fz"]),
     ]
     import eeg_illus as I
